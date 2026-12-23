@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Ban, CheckCircle2, Plus, Shield, UserCog } from 'lucide-react';
+import { Ban, CheckCircle2, Plus, Shield } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLoad } from '../lib/data';
 import { errorCode, supabase } from '../lib/supabase';
@@ -15,7 +15,6 @@ import {
   Field,
   Input,
   PageHeader,
-  Select,
   Spinner,
   useToast,
 } from '../components/ui';
@@ -50,7 +49,6 @@ export default function AdminPage() {
   }, [isAdmin, uid]);
 
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState<Role>('user');
   const [days, setDays] = useState('7');
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -92,13 +90,12 @@ export default function AdminPage() {
     setBusy('invite');
     const { error: rpcError } = await supabase.rpc('admin_create_invitation', {
       p_email: email.trim().toLowerCase(),
-      p_role: role,
+      p_role: 'user',
       p_expires_days: expires,
     });
     setBusy(null);
     if (rpcError) return fail(rpcError);
     setEmail('');
-    setRole('user');
     setDays('7');
     toast(t('admin.invitedToast'));
     reload();
@@ -126,17 +123,6 @@ export default function AdminPage() {
     reload();
   };
 
-  const setUserRole = async (user: AdminUser, nextRole: Role) => {
-    if (busy) return;
-    if (nextRole === 'user' && !window.confirm(t('admin.demoteConfirm', { name: user.display_name || user.email }))) return;
-    setBusy(`role-${user.id}`);
-    const { error: rpcError } = await supabase.rpc('admin_set_user_role', { p_user_id: user.id, p_role: nextRole });
-    setBusy(null);
-    if (rpcError) return fail(rpcError);
-    toast(t('admin.roleUpdated'));
-    reload();
-  };
-
   const invitationState = (invitation: Invitation): { label: string; tone: 'neutral' | 'good' | 'danger' | 'info' } => {
     if (invitation.status === 'pending' && new Date(invitation.expires_at).getTime() < Date.now()) {
       return { label: t('admin.statusExpired'), tone: 'neutral' };
@@ -156,7 +142,7 @@ export default function AdminPage() {
           <Shield className="h-4 w-4" /> {t('admin.inviteUser')}
         </h2>
         <p className="mb-3 text-xs text-soft">{t('admin.inviteNote')}</p>
-        <form onSubmit={createInvitation} className="grid gap-3 sm:grid-cols-[1fr_140px_120px_auto] sm:items-end">
+        <form onSubmit={createInvitation} className="grid gap-3 sm:grid-cols-[1fr_120px_auto] sm:items-end">
           <Field label={t('admin.inviteEmail')} required>
             <Input
               type="email"
@@ -166,12 +152,6 @@ export default function AdminPage() {
               placeholder="name@example.com"
               required
             />
-          </Field>
-          <Field label={t('admin.inviteRole')}>
-            <Select value={role} onChange={(e) => setRole(e.target.value as Role)}>
-              <option value="user">{t('admin.userRole')}</option>
-              <option value="admin">{t('admin.adminRole')}</option>
-            </Select>
           </Field>
           <Field label={t('admin.expiresIn')}>
             <Input type="number" min={1} max={30} value={days} onChange={(e) => setDays(e.target.value)} />
@@ -241,25 +221,6 @@ export default function AdminPage() {
                                 onClick={() => void setAccountStatus(user, 'active')}
                               >
                                 <CheckCircle2 className="h-3.5 w-3.5" /> {t('admin.activate')}
-                              </Button>
-                            )}
-                            {user.role === 'admin' ? (
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                disabled={busy !== null}
-                                onClick={() => void setUserRole(user, 'user')}
-                              >
-                                <UserCog className="h-3.5 w-3.5" /> {t('admin.makeUser')}
-                              </Button>
-                            ) : (
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                disabled={busy !== null}
-                                onClick={() => void setUserRole(user, 'admin')}
-                              >
-                                <UserCog className="h-3.5 w-3.5" /> {t('admin.makeAdmin')}
                               </Button>
                             )}
                           </div>

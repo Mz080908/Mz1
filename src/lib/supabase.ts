@@ -41,6 +41,9 @@ export function errorCode(error: unknown): string {
   if (msg.includes('topic_subject_mismatch')) return 'topic_subject_mismatch';
   if (msg.includes('last_admin')) return 'last_admin';
   if (msg.includes('cannot_suspend_self')) return 'cannot_suspend_self';
+  if (msg.includes('cannot_suspend_owner')) return 'cannot_suspend_owner';
+  if (msg.includes('owner_role_locked')) return 'owner_role_locked';
+  if (msg.includes('owner_only_admin')) return 'owner_only_admin';
   if (msg.includes('user_already_exists')) return 'user_already_exists';
   if (msg.includes('invitation_exists')) return 'invitation_exists';
   if (msg.includes('not_authorized')) return 'not_authorized';

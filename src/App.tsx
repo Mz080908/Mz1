@@ -119,6 +119,12 @@ function RequireAuth() {
   return <Outlet />;
 }
 
+function RequireAdmin() {
+  const { profile } = useAuth();
+  if (profile?.role !== 'admin') return <Navigate to="/" replace />;
+  return <Outlet />;
+}
+
 function NotFound() {
   const { t } = useI18n();
   return (
@@ -151,7 +157,9 @@ export default function App() {
             <Route path="reports" element={<ReportsPage />} />
             <Route path="assistant" element={<AssistantPage />} />
             <Route path="settings" element={<SettingsPage />} />
-            <Route path="admin" element={<AdminPage />} />
+            <Route element={<RequireAdmin />}>
+              <Route path="admin" element={<AdminPage />} />
+            </Route>
             <Route path="*" element={<NotFound />} />
           </Route>
         </Route>
