@@ -505,7 +505,7 @@ export const en = {
   'admin.revokeConfirm': 'Revoke this invitation?',
   'admin.adminOnly': 'Administrators only',
   'admin.adminOnlyDesc': 'This page is available to accounts with the admin role.',
-  'admin.inviteNote': 'Invited people can sign up with this email. Registration without a valid invitation is blocked by the database.',
+  'admin.inviteNote': 'Registration is open to everyone. An invitation only records the email you expect; every new account is created as a regular user.',
   'admin.expiresOn': 'Expires {date}',
   'admin.you': 'You',
 
@@ -524,6 +524,9 @@ export const en = {
   'err.topic_subject_mismatch': 'The parent topic belongs to a different subject.',
   'err.last_admin': 'At least one active administrator must remain.',
   'err.cannot_suspend_self': 'You cannot suspend your own account.',
+  'err.cannot_suspend_owner': 'The panel owner account cannot be suspended.',
+  'err.owner_role_locked': 'The panel owner role cannot be changed.',
+  'err.owner_only_admin': 'Only the owner account can be an administrator.',
   'err.user_already_exists': 'A user with this email already exists.',
   'err.invitation_exists': 'A pending invitation already exists for this email.',
   'err.not_authorized': 'You are not allowed to do this.',
