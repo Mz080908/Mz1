@@ -28,7 +28,7 @@ The app is built in modules. Each module has real database access, loading/empty
 | Notifications | In-app browser notifications when the page is open. Web Push delivery needs server keys (not set up). |
 | Administration: users, invitations, suspend/activate, roles | Implemented |
 | Automatic cloud backups | Not implemented. Manual export is available. |
-| Production deployment | Not done. Needs the Vercel URL, env vars and Google OAuth keys. |
+| Production deployment | Live at https://mz1-mz080908.vercel.app (Vercel project `mz1`, auto-deploy on push to `main`). |
 
 ## Project structure
 
@@ -114,10 +114,12 @@ Then sign up with that email (after confirming the email). Every other registrat
 
 ## Deployment (Vercel)
 
-1. Import the GitHub repository in Vercel (framework: Vite; `vercel.json` already sets build and SPA rewrites).
-2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-3. Add the Vercel domain to Supabase Auth Site URL and Redirect URLs (and to Google OAuth authorized origins if Google sign-in is enabled).
-4. Deploy after approval. Nothing is deployed automatically by this repository.
+- Project `mz1` is connected to `Mz080908/Mz1` (branch `main`, framework Vite; `vercel.json` sets the build and SPA rewrites). Every push to `main` starts a production deployment.
+- Live URL: https://mz1-mz080908.vercel.app
+- Client env lives in the committed `.env.local`: `VITE_SUPABASE_URL` and the publishable key (`sb_publishable_…`). A publishable key is public by design and RLS enforces access. Never add the `service_role` or `sb_secret_…` key to the frontend.
+- Supabase Auth Redirect URLs already include `https://mz1-mz080908.vercel.app/**` and preview URLs. Set the Auth Site URL to `https://mz1-mz080908.vercel.app` for production email links.
+- Deployment Protection: Vercel Authentication must stay off for the production site to be public.
+- Google OAuth and Web Push delivery still need external keys.
 
 ## Verification done
 
@@ -127,4 +129,6 @@ Then sign up with that email (after confirming the email). Every other registrat
 - Migrations 002–005 were applied to the Supabase project and verified in the schema catalog (tables, RLS flags, constraints, triggers, privileges).
 - The auth screen was opened in a browser: Persian RTL and English LTR both render, with no horizontal overflow.
 
-Not verified live (needs the anon key, a test account and email delivery): signup/login flows, RLS behaviour for two separate users, timer RPCs end to end, password recovery email, Google OAuth, Web Push delivery and production deployment.
+Live verification against the production Supabase project (test account and data were removed afterwards): email/password login reaches the dashboard; the study timer starts, pauses, resumes and finishes; the stored session time and note match the UI and appear in the timer history.
+
+Not verified live: signup email delivery (Supabase built-in SMTP hit its email rate limit during the test), RLS behaviour for two separate users, password recovery email, Google OAuth, Web Push delivery and real mobile/PWA install.
