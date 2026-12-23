@@ -1,0 +1,16 @@
+{
+  "name": "MZ Planner",
+  "short_name": "MZ Planner",
+  "description": "Learning and study management platform",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#111522",
+  "theme_color": "#111522",
+  "lang": "fa",
+  "dir": "rtl",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
