@@ -1,0 +1,117 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/vazirmatn';
+
+:root {
+  --c-base: #111522;
+  --c-panel: #1e263b;
+  --c-surface: #303d59;
+  --c-steel: #536684;
+  --c-soft: #98a9c4;
+  --c-ink: #dce3ef;
+  --c-danger: #e07a7a;
+  --c-good: #7fc4a6;
+}
+
+:root[data-theme='light'] {
+  --c-base: #e9eef6;
+  --c-panel: #ffffff;
+  --c-surface: #d6deec;
+  --c-steel: #536684;
+  --c-soft: #536684;
+  --c-ink: #141a2a;
+  --c-danger: #b34747;
+  --c-good: #2f7a5e;
+}
+
+@theme inline {
+  --color-base: var(--c-base);
+  --color-panel: var(--c-panel);
+  --color-surface: var(--c-surface);
+  --color-steel: var(--c-steel);
+  --color-soft: var(--c-soft);
+  --color-ink: var(--c-ink);
+  --color-danger: var(--c-danger);
+  --color-good: var(--c-good);
+  --font-sans: 'Inter Variable', 'Vazirmatn Variable', ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  background: var(--c-base);
+  color: var(--c-ink);
+  -webkit-text-size-adjust: 100%;
+}
+
+html[lang='fa'] body {
+  font-family: 'Vazirmatn Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+}
+
+html[lang='en'] body {
+  font-family: 'Inter Variable', 'Vazirmatn Variable', ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--c-base);
+  color: var(--c-ink);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-surface) transparent;
+}
+
+::selection {
+  background: var(--c-steel);
+  color: #dce3ef;
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-soft);
+  outline-offset: 2px;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+input[type='date']::-webkit-calendar-picker-indicator,
+input[type='time']::-webkit-calendar-picker-indicator,
+input[type='datetime-local']::-webkit-calendar-picker-indicator {
+  filter: invert(0.75);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer components {
+  .lens {
+    background: color-mix(in srgb, var(--c-steel) 22%, var(--c-panel));
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--c-soft) 35%, transparent),
+      0 8px 28px -12px color-mix(in srgb, var(--c-soft) 45%, transparent);
+  }
+
+  .glass {
+    background: color-mix(in srgb, var(--c-panel) 78%, transparent);
+    backdrop-filter: blur(14px) saturate(120%);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+  }
+}

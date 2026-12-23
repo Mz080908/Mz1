@@ -1,0 +1,410 @@
+import { Link } from 'react-router-dom';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { CheckCircle2, Circle, ClipboardCheck, RefreshCw, Timer as TimerIcon } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { useLoad } from '../lib/data';
+import { supabase, errorCode } from '../lib/supabase';
+import { errorMessage, useI18n } from '../lib/i18n';
+import {
+  addDays,
+  dayEndUtc,
+  dayStartUtc,
+  formatDate,
+  formatDateKey,
+  formatMinutes,
+  formatNumber,
+  formatTime,
+  formatWeekday,
+  todayKey,
+} from '../lib/date';
+import {
+  dailySeries,
+  examAccuracy,
+  examPercent,
+  goalProgress,
+  metricUnitKey,
+  ms,
+  sessionsBetween,
+  sumMinutes,
+  tasksDoneBetween,
+} from '../lib/stats';
+import type { Exam, Goal, Review, StudySession, Task } from '../lib/types';
+import { Badge, Button, Card, EmptyState, ErrorBox, PageHeader, Progress, Spinner, useToast } from '../components/ui';
+
+interface DashboardData {
+  sessions: StudySession[];
+  tasks: Task[];
+  goals: Goal[];
+  dueReviews: Pick<Review, 'id' | 'due_at'>[];
+  latestExam: Exam | null;
+  openSession: StudySession | null;
+}
+
+async function loadDashboard(userId: string): Promise<DashboardData> {
+  const [sessionsRes, tasksRes, goalsRes, reviewsRes, examsRes, openRes] = await Promise.all([
+    supabase
+      .from('study_sessions')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('status', 'completed')
+      .order('started_at', { ascending: false })
+      .limit(500),
+    supabase.from('tasks').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(500),
+    supabase
+      .from('goals')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .order('created_at', { ascending: false })
+      .limit(3),
+    supabase
+      .from('reviews')
+      .select('id, due_at')
+      .eq('user_id', userId)
+      .eq('status', 'pending'),
+    supabase.from('exams').select('*').eq('user_id', userId).order('exam_date', { ascending: false }).limit(1),
+    supabase.from('study_sessions').select('*').eq('user_id', userId).in('status', ['active', 'paused']).maybeSingle(),
+  ]);
+  for (const res of [sessionsRes, tasksRes, goalsRes, reviewsRes, examsRes, openRes]) {
+    if (res.error) throw res.error;
+  }
+  return {
+    sessions: (sessionsRes.data ?? []) as StudySession[],
+    tasks: (tasksRes.data ?? []) as Task[],
+    goals: (goalsRes.data ?? []) as Goal[],
+    dueReviews: (reviewsRes.data ?? []) as Pick<Review, 'id' | 'due_at'>[],
+    latestExam: (examsRes.data?.[0] as Exam | undefined) ?? null,
+    openSession: (openRes.data as StudySession | null) ?? null,
+  };
+}
+
+export default function DashboardPage() {
+  const { profile, settings, preferences } = useAuth();
+  const { t, lang } = useI18n();
+  const { toast } = useToast();
+  const uid = profile?.id ?? '';
+  const tz = settings?.timezone ?? 'UTC';
+  const calendar = settings?.calendar_type ?? 'gregorian';
+  const dateOpts = { tz, calendar, lang };
+  const { data, loading, error, reload } = useLoad(() => loadDashboard(uid), [uid]);
+
+  if (loading && !data) {
+    return (
+      <div className="flex items-center gap-2 py-16 text-sm text-soft">
+        <Spinner /> {t('common.loading')}
+      </div>
+    );
+  }
+  if (error) {
+    return <ErrorBox message={t('common.error')} onRetry={reload} retryLabel={t('common.retry')} />;
+  }
+  if (!data) return null;
+
+  const today = todayKey(tz);
+  const todayStart = dayStartUtc(today, tz);
+  const todayEnd = dayEndUtc(today, tz);
+  const sessions = data.sessions;
+  const tasks = data.tasks;
+
+  const todayMinutes = sumMinutes(sessionsBetween(sessions, todayStart, todayEnd));
+  const dailyTarget = preferences?.daily_study_target_minutes ?? 360;
+  const targetPercent = dailyTarget > 0 ? Math.min(100, Math.round((todayMinutes / dailyTarget) * 100)) : 0;
+  const completedToday = tasksDoneBetween(tasks, todayStart, todayEnd).length;
+  const todaysTasks = tasks
+    .filter((task) => task.scheduled_date === today || (!task.scheduled_date && task.due_date === today))
+    .sort((a, b) => a.priority - b.priority || a.sort_order - b.sort_order);
+  const remainingToday = todaysTasks.filter((task) => task.status === 'todo' || task.status === 'in_progress').length;
+
+  const weekKeys = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+  const series = dailySeries(sessions, weekKeys, tz).map((point) => ({
+    ...point,
+    label: formatWeekday(point.dateKey, tz, lang),
+  }));
+  const weekMinutes = series.reduce((sum, point) => sum + point.minutes, 0);
+  const activeDays = series.filter((point) => point.minutes > 0).length;
+
+  const dueNow = data.dueReviews.filter((review) => ms(review.due_at) <= Date.now());
+  const overdue = dueNow.filter((review) => ms(review.due_at) < todayStart.getTime()).length;
+  const latestExam = data.latestExam;
+  const latestExamPercent = latestExam ? examPercent(latestExam) : null;
+  const latestExamAccuracy = latestExam ? examAccuracy(latestExam) : null;
+
+  const recent = (
+    [
+      ...sessions.slice(0, 200).map((s) => ({
+        id: `s-${s.id}`,
+        at: s.ended_at ?? s.started_at,
+        kind: 'session' as const,
+        text: `${t('dash.studyToday')} — ${formatMinutes(s.accumulated_seconds, lang, 'seconds')}`,
+      })),
+      ...tasks
+        .filter((task) => task.completed_at)
+        .slice(0, 100)
+        .map((task) => ({
+          id: `t-${task.id}`,
+          at: task.completed_at as string,
+          kind: 'task' as const,
+          text: `${t('planner.statusDone')} — ${task.title}`,
+        })),
+      ...(latestExam
+        ? [
+            {
+              id: `e-${latestExam.id}`,
+              at: `${latestExam.exam_date}T12:00:00Z`,
+              kind: 'exam' as const,
+              text: `${t('nav.exams')} — ${latestExam.title}`,
+            },
+          ]
+        : []),
+    ] as { id: string; at: string; kind: 'session' | 'task' | 'exam'; text: string }[]
+  )
+    .sort((a, b) => ms(b.at) - ms(a.at))
+    .slice(0, 6);
+
+  const setTaskStatus = async (taskId: string, status: 'todo' | 'done') => {
+    const { error: updateError } = await supabase.from('tasks').update({ status }).eq('id', taskId).eq('user_id', uid);
+    if (updateError) {
+      toast(errorMessage(t, errorCode(updateError)), 'error');
+      return;
+    }
+    reload();
+  };
+
+  const toggleTask = async (task: Task) => {
+    if (task.status === 'done') {
+      await setTaskStatus(task.id, 'todo');
+      toast(t('planner.undoneToast'), 'info');
+      return;
+    }
+    const { error: updateError } = await supabase.from('tasks').update({ status: 'done' }).eq('id', task.id).eq('user_id', uid);
+    if (updateError) {
+      toast(errorMessage(t, errorCode(updateError)), 'error');
+      return;
+    }
+    reload();
+    toast(t('planner.completedToast'), 'success', {
+      label: t('common.undo'),
+      onClick: () => void setTaskStatus(task.id, 'todo'),
+    });
+  };
+
+  const kpis = [
+    {
+      label: t('dash.studyToday'),
+      value: formatMinutes(todayMinutes, lang),
+      extra: <Progress value={targetPercent} className="mt-2" />,
+      hint: t('dash.dailyTarget', { target: formatMinutes(dailyTarget, lang) }),
+    },
+    {
+      label: t('dash.completedTasks'),
+      value: formatNumber(completedToday, lang),
+      hint: t('dash.weeklyMinutes', { minutes: formatMinutes(weekMinutes, lang) }),
+    },
+    {
+      label: t('dash.remainingTasks'),
+      value: formatNumber(remainingToday, lang),
+      hint: `${t('planner.summaryCompleted')}: ${formatNumber(todaysTasks.filter((x) => x.status === 'done').length, lang)} / ${formatNumber(todaysTasks.length, lang)}`,
+    },
+    {
+      label: t('reports.consistency'),
+      value: `${formatNumber(activeDays, lang)} / 7`,
+      hint: t('dash.streak', { count: activeDays, total: 7 }),
+    },
+  ];
+
+  return (
+    <div>
+      <PageHeader
+        title={t('dash.title')}
+        subtitle={t('dash.greeting', { name: profile?.display_name || '' })}
+        actions={
+          <Button variant="secondary" size="sm" onClick={reload} disabled={loading}>
+            {loading ? <Spinner /> : null}
+            {t('common.retry')}
+          </Button>
+        }
+      />
+
+      {data.openSession ? (
+        <div className="lens mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3">
+          <span className="flex items-center gap-2 text-sm text-ink">
+            <TimerIcon className="h-4 w-4" />
+            {t('dash.activeSession')}
+            <Badge tone="info">{data.openSession.status === 'paused' ? t('timer.paused') : t('timer.running')}</Badge>
+          </span>
+          <Link to="/timer">
+            <Button size="sm">{t('dash.openTimer')}</Button>
+          </Link>
+        </div>
+      ) : null}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {kpis.map((kpi) => (
+          <Card key={kpi.label} className="p-4">
+            <p className="text-xs text-soft">{kpi.label}</p>
+            <p className="mt-1 text-xl font-semibold tracking-tight text-ink sm:text-2xl">{kpi.value}</p>
+            {kpi.extra}
+            <p className="mt-1.5 text-[11px] text-soft">{kpi.hint}</p>
+          </Card>
+        ))}
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-sm font-semibold">{t('dash.weekActivity')}</h2>
+            <span className="text-xs text-soft">{formatMinutes(weekMinutes, lang)}</span>
+          </div>
+          <div className="h-44 w-full" dir="ltr">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={series} margin={{ top: 6, right: 6, left: -18, bottom: 0 }}>
+                <CartesianGrid vertical={false} stroke="#303D59" strokeOpacity={0.5} />
+                <XAxis dataKey="label" tick={{ fill: '#98A9C4', fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: '#98A9C4', fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
+                <Tooltip
+                  cursor={{ fill: '#303D59', fillOpacity: 0.35 }}
+                  contentStyle={{ background: '#1E263B', border: '1px solid #303D59', borderRadius: 8, fontSize: 12 }}
+                  labelStyle={{ color: '#98A9C4' }}
+                  formatter={(value) => [formatMinutes(Number(value), lang), t('dash.studyToday')]}
+                />
+                <Bar dataKey="minutes" fill="#98A9C4" radius={[4, 4, 0, 0]} maxBarSize={34} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+
+        <Card>
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-sm font-semibold">{t('dash.todaysTasks')}</h2>
+            <Link to="/planner" className="text-xs text-soft hover:text-ink">
+              {t('common.viewAll')}
+            </Link>
+          </div>
+          {todaysTasks.length === 0 ? (
+            <EmptyState title={t('dash.noTasksToday')} />
+          ) : (
+            <ul className="space-y-1.5">
+              {todaysTasks.slice(0, 6).map((task) => (
+                <li key={task.id} className="flex items-start gap-2 rounded-lg px-1.5 py-1.5 hover:bg-surface/30">
+                  <button
+                    type="button"
+                    onClick={() => void toggleTask(task)}
+                    className="mt-0.5 text-soft hover:text-good"
+                    aria-label={task.status === 'done' ? t('planner.undoneToast') : t('planner.completeLabel')}
+                  >
+                    {task.status === 'done' ? <CheckCircle2 className="h-4 w-4 text-good" /> : <Circle className="h-4 w-4" />}
+                  </button>
+                  <span className={task.status === 'done' ? 'text-sm text-soft line-through' : 'text-sm text-ink'}>
+                    {task.title}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <Card>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-sm font-semibold">{t('dash.goals')}</h2>
+            <Link to="/goals" className="text-xs text-soft hover:text-ink">
+              {t('common.viewAll')}
+            </Link>
+          </div>
+          {data.goals.length === 0 ? (
+            <EmptyState title={t('dash.noGoals')} />
+          ) : (
+            <ul className="space-y-3">
+              {data.goals.map((goal) => {
+                const progress = goalProgress(goal, sessions, tasks, tz);
+                return (
+                  <li key={goal.id}>
+                    <div className="mb-1 flex items-center justify-between gap-2 text-sm">
+                      <span className="truncate text-ink">{goal.title}</span>
+                      <span className="shrink-0 text-xs text-soft">
+                        {t('goals.progressLabel', {
+                          current: formatNumber(progress.current, lang),
+                          target: formatNumber(progress.target, lang),
+                          unit: t(metricUnitKey(goal.metric)),
+                        })}
+                      </span>
+                    </div>
+                    <Progress value={progress.percent} />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+
+        <Card>
+          <h2 className="mb-3 text-sm font-semibold">{t('dash.reviewsDue')}</h2>
+          <div className="flex items-center gap-2 text-2xl font-semibold">
+            <RefreshCw className="h-5 w-5 text-soft" />
+            {formatNumber(dueNow.length, lang)}
+            {overdue > 0 ? <Badge tone="danger">{t('reviews.overdueLabel')}: {formatNumber(overdue, lang)}</Badge> : null}
+          </div>
+          <p className="mt-1 text-xs text-soft">{t('dash.dueCount', { count: formatNumber(dueNow.length, lang) })}</p>
+          <Link to="/reviews" className="mt-3 inline-block text-xs font-medium text-soft hover:text-ink">
+            {t('nav.reviews')} →
+          </Link>
+        </Card>
+
+        <Card>
+          <h2 className="mb-3 text-sm font-semibold">{t('dash.latestExam')}</h2>
+          {latestExam ? (
+            <div>
+              <p className="truncate text-sm text-ink">{latestExam.title}</p>
+              <p className="mt-0.5 text-xs text-soft">
+                {formatDateKey(latestExam.exam_date, dateOpts)}
+                {latestExam.organizer ? ` · ${latestExam.organizer}` : ''}
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                {latestExamPercent != null ? <Badge tone="info">{t('dash.score', { percent: formatNumber(latestExamPercent, lang) })}</Badge> : null}
+                {latestExamAccuracy != null ? (
+                  <span className="text-xs text-soft">
+                    {t('exams.accuracy')}: {formatNumber(latestExamAccuracy, lang)}%
+                  </span>
+                ) : null}
+              </div>
+              <Link to="/exams" className="mt-3 inline-block text-xs font-medium text-soft hover:text-ink">
+                {t('nav.exams')} →
+              </Link>
+            </div>
+          ) : (
+            <EmptyState title={t('dash.noExams')} />
+          )}
+        </Card>
+      </div>
+
+      <Card className="mt-4">
+        <h2 className="mb-3 text-sm font-semibold">{t('dash.recentActivity')}</h2>
+        {recent.length === 0 ? (
+          <EmptyState title={t('dash.noActivity')} />
+        ) : (
+          <ul className="divide-y divide-surface/40">
+            {recent.map((item) => (
+              <li key={item.id} className="flex items-center gap-3 py-2 text-sm">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface/60 text-soft">
+                  {item.kind === 'session' ? (
+                    <TimerIcon className="h-3.5 w-3.5" />
+                  ) : item.kind === 'task' ? (
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <ClipboardCheck className="h-3.5 w-3.5" />
+                  )}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-ink">{item.text}</span>
+                <span className="shrink-0 text-[11px] text-soft">
+                  {formatDate(item.at, { ...dateOpts, withTime: true })}
+                  {item.kind === 'session' ? ` · ${formatTime(item.at, tz, lang)}` : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}
