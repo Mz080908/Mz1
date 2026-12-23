@@ -503,7 +503,7 @@ export const fa: Record<TKey, string> = {
   'admin.revokeConfirm': 'این دعوت‌نامه لغو شود؟',
   'admin.adminOnly': 'فقط مدیران',
   'admin.adminOnlyDesc': 'این صفحه فقط برای حساب‌های دارای نقش مدیر است.',
-  'admin.inviteNote': 'افراد دعوت‌شده می‌توانند با این ایمیل ثبت‌نام کنند. ثبت‌نام بدون دعوت‌نامه معتبر توسط پایگاه داده مسدود می‌شود.',
+  'admin.inviteNote': 'ثبت‌نام برای همه آزاد است. دعوت‌نامه فقط ایمیل مورد انتظار شما را ثبت می‌کند؛ همه کاربران جدید با نقش «کاربر» ساخته می‌شوند.',
   'admin.expiresOn': 'انقضا {date}',
   'admin.you': 'شما',
 
@@ -522,6 +522,9 @@ export const fa: Record<TKey, string> = {
   'err.topic_subject_mismatch': 'مبحث والد متعلق به درس دیگری است.',
   'err.last_admin': 'حداقل یک مدیر فعال باید باقی بماند.',
   'err.cannot_suspend_self': 'نمی‌توانید حساب خودتان را معلق کنید.',
+  'err.cannot_suspend_owner': 'حساب مالک پنل قابل تعلیق نیست.',
+  'err.owner_role_locked': 'نقش مالک پنل قابل تغییر نیست.',
+  'err.owner_only_admin': 'فقط حساب مالک می‌تواند مدیر باشد.',
   'err.user_already_exists': 'کاربری با این ایمیل از قبل وجود دارد.',
   'err.invitation_exists': 'برای این ایمیل از قبل دعوت‌نامه در انتظار وجود دارد.',
   'err.not_authorized': 'اجازه انجام این کار را ندارید.',
