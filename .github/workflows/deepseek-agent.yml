@@ -1,4 +1,4 @@
-name: DeepSeek API Test
+name: Quotum DeepSeek API Test
 
 on:
   workflow_dispatch:
@@ -16,14 +16,14 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      - name: Send request to DeepSeek
+      - name: Send request to Quotum
         env:
-          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          QUOTUM_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           TASK: ${{ inputs.task }}
         run: |
           set -euo pipefail
 
-          if [ -z "$DEEPSEEK_API_KEY" ]; then
+          if [ -z "$QUOTUM_API_KEY" ]; then
             echo "API key is missing."
             exit 1
           fi
@@ -45,14 +45,15 @@ jobs:
           http_code=$(curl --silent --show-error \
             --output "$response_file" \
             --write-out "%{http_code}" \
-            https://api.quotum.org/v1/chat/completions
+            https://api.quotum.org/v1/chat/completions \
             -H "Content-Type: application/json" \
-            -H "Authorization: Bearer $DEEPSEEK_API_KEY" \
+            -H "Authorization: Bearer $QUOTUM_API_KEY" \
             -d "$payload")
 
           if [ "$http_code" != "200" ]; then
-            echo "DeepSeek API returned HTTP $http_code"
-            cat "$response_file"
+            echo "Quotum API returned HTTP $http_code"
+            echo "Response:"
+            jq 'del(.error.message)' "$response_file" 2>/dev/null || echo "Unable to parse error response."
             exit 1
           fi
 
@@ -64,9 +65,9 @@ jobs:
           fi
 
           {
-            echo "## DeepSeek API Response"
+            echo "## Quotum DeepSeek API Response"
             echo
             echo "$answer"
           } >> "$GITHUB_STEP_SUMMARY"
 
-          echo "DeepSeek API test completed successfully."
+          echo "API test completed successfully."
