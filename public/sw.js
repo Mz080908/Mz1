@@ -1,5 +1,5 @@
 /* MZ Planner service worker: app shell cache, offline fallback, push display. */
-const CACHE = 'mz-planner-v1';
+const CACHE = 'mz-planner-v2';
 const SHELL = ['/', '/index.html', '/icon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -20,14 +20,17 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // API calls must always reach the network.
   if (url.pathname.startsWith('/rest/') || url.pathname.startsWith('/auth/') || url.pathname.startsWith('/functions/')) return;
 
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put('/index.html', copy));
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put('/index.html', copy));
+          }
           return res;
         })
         .catch(() => caches.match('/index.html')),
@@ -37,19 +40,22 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith(
-      caches.match(req).then(
-        (hit) =>
-          hit ||
-          fetch(req).then((res) => {
+      caches.match(req).then((hit) => {
+        if (hit && hit.ok) return hit;
+        if (hit) caches.open(CACHE).then((cache) => cache.delete(req));
+        return fetch(req).then((res) => {
+          if (res.ok) {
             const copy = res.clone();
             caches.open(CACHE).then((cache) => cache.put(req, copy));
-            return res;
-          }),
-      ),
+          }
+          return res;
+        });
+      }),
     );
   }
 });
 
+// Web Push display. Actual delivery requires a configured push service + VAPID keys.
 self.addEventListener('push', (event) => {
   let payload = { title: 'MZ Planner', body: '', url: '/' };
   try {
