@@ -311,12 +311,6 @@ export default function AuthPage() {
                   </Field>
                 ) : null}
 
-                {mode === 'signup' ? (
-                  <p className="rounded-lg border border-surface/70 bg-base/40 px-3 py-2 text-[11px] leading-5 text-soft">
-                    {t('auth.inviteOnly')}
-                  </p>
-                ) : null}
-
                 {error ? <ErrorBox message={error} /> : null}
                 {info ? (
                   <p className="rounded-lg border border-good/40 bg-good/10 px-3 py-2 text-xs text-good" role="status">
