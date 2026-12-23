@@ -34,7 +34,7 @@ jobs:
           payload=$(jq -n \
             --arg prompt "$TASK" \
             '{
-              model: "deepseek-flash",
+              model: "officina-deepseek-v4-1-flash-1214-uncensored",
               messages: [
                 {role: "user", content: $prompt}
               ],
@@ -45,7 +45,7 @@ jobs:
           http_code=$(curl --silent --show-error \
             --output "$response_file" \
             --write-out "%{http_code}" \
-            https://api.deepseek.com/chat/completions \
+            https://api.quotum.org/v1/chat/completions
             -H "Content-Type: application/json" \
             -H "Authorization: Bearer $DEEPSEEK_API_KEY" \
             -d "$payload")
