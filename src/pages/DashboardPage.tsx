@@ -13,7 +13,6 @@ import {
   formatDateKey,
   formatMinutes,
   formatNumber,
-  formatTime,
   formatWeekday,
   todayKey,
 } from '../lib/date';
@@ -413,7 +412,6 @@ export default function DashboardPage() {
                 <span className="min-w-0 flex-1 truncate text-ink">{item.text}</span>
                 <span className="shrink-0 text-[11px] text-soft">
                   {formatDate(item.at, { ...dateOpts, withTime: true })}
-                  {item.kind === 'session' ? ` · ${formatTime(item.at, tz, lang)}` : ''}
                 </span>
               </li>
             ))}
