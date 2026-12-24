@@ -13,6 +13,7 @@ export const en = {
   'nav.admin': 'Admin',
   'nav.logout': 'Sign out',
   'nav.menu': 'Menu',
+  'nav.more': 'More',
 
   'common.save': 'Save',
   'common.cancel': 'Cancel',

@@ -1,5 +1,5 @@
-import { useEffect, useState, type ComponentType } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState, type ComponentType, type RefObject } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
   CalendarDays,
@@ -19,13 +19,13 @@ import {
   Timer,
   X,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
 import { errorMessage, useI18n, type TKey } from '../lib/i18n';
 import { errorCode, supabase } from '../lib/supabase';
 import { dayEndUtc, todayKey } from '../lib/date';
 import { cx, useToast } from './ui';
-import { TRANSITION } from '../lib/motion';
+import { EASE, TRANSITION } from '../lib/motion';
 
 interface NavItem {
   to: string;
@@ -56,11 +56,180 @@ function initials(name: string | null | undefined, fallback: string): string {
   return source.slice(0, 2).toUpperCase();
 }
 
+/** Measures the active item inside a container so one pill can slide between items. */
+function useActivePill(
+  containerRef: RefObject<HTMLElement | null>,
+  orientation: 'vertical' | 'horizontal',
+  key: string,
+  enabled = true,
+) {
+  const [pill, setPill] = useState<{ pos: number; size: number } | null>(null);
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || !enabled) {
+      setPill(null);
+      return;
+    }
+    const update = () => {
+      const active = container.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!active) {
+        setPill(null);
+        return;
+      }
+      setPill(
+        orientation === 'vertical'
+          ? { pos: active.offsetTop, size: active.offsetHeight }
+          : { pos: active.offsetLeft, size: active.offsetWidth },
+      );
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(container);
+    container.querySelectorAll<HTMLElement>('a, button').forEach((el) => ro.observe(el));
+    void document.fonts?.ready.then(update);
+    return () => ro.disconnect();
+  }, [containerRef, orientation, key, enabled]);
+  return pill;
+}
+
+function SideNav({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
+  const { t } = useI18n();
+  const { pathname } = useLocation();
+  const ref = useRef<HTMLElement>(null);
+  const pill = useActivePill(ref, 'vertical', pathname);
+  const reduce = useReducedMotion();
+
+  return (
+    <nav ref={ref} className="relative flex-1 space-y-1 overflow-y-auto p-3">
+      {pill ? (
+        <motion.span
+          aria-hidden="true"
+          className="lens pointer-events-none absolute inset-x-3 z-0 rounded-full"
+          initial={false}
+          animate={{ top: pill.pos, height: pill.size }}
+          transition={
+            reduce
+              ? { duration: 0 }
+              : { top: { duration: 0.36, ease: EASE }, height: { duration: 0.55, ease: EASE } }
+          }
+        />
+      ) : null}
+      {items.map((item) => {
+        const Icon = item.icon;
+        return (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.end}
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              cx(
+                'relative z-10 flex items-center gap-2.5 rounded-full px-3.5 py-2 text-sm transition-colors duration-[var(--motion-fast)]',
+                isActive ? 'text-ink' : 'text-soft hover:bg-surface/50 hover:text-ink',
+              )
+            }
+          >
+            <Icon className="h-4 w-4 shrink-0" />
+            <span className="truncate">{t(item.key)}</span>
+          </NavLink>
+        );
+      })}
+    </nav>
+  );
+}
+
+function MobileBar({ items, onMore }: { items: NavItem[]; onMore: () => void }) {
+  const { t } = useI18n();
+  const { pathname } = useLocation();
+  const ref = useRef<HTMLElement>(null);
+  const pill = useActivePill(ref, 'horizontal', pathname);
+  const reduce = useReducedMotion();
+  const byPath = (to: string) => items.find((item) => item.to === to);
+  const slots: (NavItem | 'timer')[] = [];
+  const dash = byPath('/');
+  if (dash) slots.push(dash);
+  const planner = byPath('/planner');
+  if (planner) slots.push(planner);
+  slots.push('timer');
+  const reviews = byPath('/reviews');
+  if (reviews) slots.push(reviews);
+  const timerActive = pathname === '/timer';
+
+  return (
+    <div className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 lg:hidden">
+      <nav
+        ref={ref}
+        aria-label={t('nav.menu')}
+        className="glass float relative flex items-center justify-around rounded-full p-1.5"
+      >
+        {pill ? (
+          <motion.span
+            aria-hidden="true"
+            className="lens pointer-events-none absolute inset-y-1.5 z-0 rounded-full"
+            initial={false}
+            animate={{ left: pill.pos, width: pill.size }}
+            transition={
+              reduce
+                ? { duration: 0 }
+                : { left: { duration: 0.36, ease: EASE }, width: { duration: 0.55, ease: EASE } }
+            }
+          />
+        ) : null}
+        {slots.map((slot) => {
+          if (slot === 'timer') {
+            return <span key="timer-slot" className="h-11 w-11 shrink-0" aria-hidden="true" />;
+          }
+          const Icon = slot.icon;
+          return (
+            <NavLink
+              key={slot.to}
+              to={slot.to}
+              end={slot.end}
+              className={({ isActive }) =>
+                cx(
+                  'relative z-10 flex h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-xs transition-colors duration-[var(--motion-fast)]',
+                  isActive ? 'font-medium text-ink' : 'text-soft hover:text-ink',
+                )
+              }
+            >
+              <Icon className="h-5 w-5 shrink-0" />
+              <span className="max-w-full truncate">{t(slot.key)}</span>
+            </NavLink>
+          );
+        })}
+        <button
+          type="button"
+          onClick={onMore}
+          className="relative z-10 flex h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-xs text-soft transition-colors duration-[var(--motion-fast)] hover:text-ink"
+        >
+          <Menu className="h-5 w-5 shrink-0" />
+          <span className="max-w-full truncate">{t('nav.more')}</span>
+        </button>
+
+        <Link
+          to="/timer"
+          aria-label={t('nav.timer')}
+          aria-current={timerActive ? 'page' : undefined}
+          className={cx(
+            'absolute left-1/2 top-0 z-20 flex h-14 w-14 -translate-x-1/2 -translate-y-[58%] items-center justify-center rounded-full transition-[background-color,color,box-shadow,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] active:scale-95',
+            timerActive
+              ? 'lens text-ink'
+              : 'btn-primary btn-sheen bg-primary text-primary-ink',
+          )}
+        >
+          <Timer className="h-6 w-6" />
+        </Link>
+      </nav>
+    </div>
+  );
+}
+
 export function AppLayout() {
   const { profile, settings, session, signOut, saveSettings } = useAuth();
   const { t, lang, dir } = useI18n();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const items = NAV.filter((item) => !item.adminOnly || profile?.role === 'admin');
@@ -147,33 +316,6 @@ export function AppLayout() {
     navigate('/auth', { replace: true });
   };
 
-  const navList = (onNavigate?: () => void) => (
-    <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-      {items.map((item) => {
-        const Icon = item.icon;
-        return (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.end}
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              cx(
-                'flex items-center gap-2.5 rounded-full px-3.5 py-2 text-sm transition-[background-color,color,box-shadow] duration-[var(--motion-fast)] ease-[var(--motion-ease)]',
-                isActive
-                  ? 'lens text-ink'
-                  : 'text-soft hover:bg-surface/50 hover:text-ink',
-              )
-            }
-          >
-            <Icon className="h-4 w-4 shrink-0" />
-            <span className="truncate">{t(item.key)}</span>
-          </NavLink>
-        );
-      })}
-    </nav>
-  );
-
   const footer = (
     <div className="border-t border-surface/50 p-3">
       <div className="mb-2 flex items-center gap-2.5 px-1">
@@ -246,20 +388,26 @@ export function AppLayout() {
     <div className="min-h-screen bg-base text-ink">
       <aside className="glass fixed inset-y-0 start-0 z-30 hidden w-60 flex-col border-e border-surface/50 lg:flex">
         {brand}
-        {navList()}
+        <SideNav items={items} />
         {footer}
       </aside>
 
-      <header className="glass sticky top-0 z-30 flex h-14 items-center justify-between border-b border-surface/50 px-3 lg:hidden">
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          className="rounded-full p-2 text-soft transition-colors duration-[var(--motion-fast)] hover:bg-surface/50 hover:text-ink"
-          aria-label={t('nav.menu')}
-        >
-          <Menu className="h-5 w-5" />
-        </button>
-        <span className="text-sm font-semibold">MZ Planner</span>
+      <header className="glass sticky top-0 z-30 flex h-14 items-center justify-between border-b border-surface/50 px-4 lg:hidden">
+        <span className="flex items-center gap-2">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-surface ring-1 ring-soft/30">
+            <svg viewBox="0 0 32 32" className="h-5 w-5" aria-hidden="true">
+              <path
+                d="M7 23V9l9 10 9-10v14"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                className="text-ink"
+              />
+            </svg>
+          </span>
+          <span className="text-sm font-semibold">MZ Planner</span>
+        </span>
         <button
           type="button"
           onClick={() => void toggleLanguage()}
@@ -273,7 +421,7 @@ export function AppLayout() {
       <AnimatePresence>
         {drawerOpen ? (
           <motion.div
-            className="fixed inset-0 z-40 bg-black/60 lg:hidden"
+            className="fixed inset-0 z-50 bg-black/60 lg:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -299,16 +447,26 @@ export function AppLayout() {
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              {navList(() => setDrawerOpen(false))}
+              <SideNav items={items} onNavigate={() => setDrawerOpen(false)} />
               {footer}
             </motion.div>
           </motion.div>
         ) : null}
       </AnimatePresence>
 
+      <MobileBar items={items} onMore={() => setDrawerOpen(true)} />
+
       <div className="lg:ps-60">
-        <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
-          <Outlet />
+        <div className="mx-auto w-full max-w-6xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:px-8 lg:pb-7 lg:pt-7">
+          <motion.div
+            key={location.pathname}
+            initial={{ opacity: 0, y: 8, filter: 'blur(4px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            transition={TRANSITION.normal}
+            className="page-enter"
+          >
+            <Outlet />
+          </motion.div>
         </div>
       </div>
     </div>

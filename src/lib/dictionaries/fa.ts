@@ -14,6 +14,7 @@ export const fa: Record<TKey, string> = {
   'nav.admin': 'مدیریت',
   'nav.logout': 'خروج',
   'nav.menu': 'منو',
+  'nav.more': 'بیشتر',
 
   'common.save': 'ذخیره',
   'common.cancel': 'انصراف',
