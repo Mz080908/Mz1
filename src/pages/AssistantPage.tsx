@@ -33,7 +33,7 @@ import type {
   StudySession,
   Task,
 } from '../lib/types';
-import { Badge, Button, Card, EmptyState, ErrorBox, PageHeader, Spinner, useToast } from '../components/ui';
+import { Badge, Button, Card, EmptyState, ErrorBox, LoadingSkeleton, PageHeader, useToast } from '../components/ui';
 
 interface AssistantData {
   sessions: StudySession[];
@@ -246,11 +246,7 @@ export default function AssistantPage() {
   }, [data, today, tz, calendar, preferences, t, lang]);
 
   if (loading && !data) {
-    return (
-      <div className="flex items-center gap-2 py-16 text-sm text-soft">
-        <Spinner /> {t('common.loading')}
-      </div>
-    );
+    return <LoadingSkeleton />;
   }
   if (error || !data) {
     return <ErrorBox message={t('common.error')} onRetry={reload} retryLabel={t('common.retry')} />;

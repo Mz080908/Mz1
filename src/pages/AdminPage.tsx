@@ -11,11 +11,11 @@ import {
   Button,
   Card,
   EmptyState,
+  LoadingSkeleton,
   ErrorBox,
   Field,
   Input,
   PageHeader,
-  Spinner,
   useToast,
 } from '../components/ui';
 
@@ -61,11 +61,7 @@ export default function AdminPage() {
     );
   }
   if (loading && !data) {
-    return (
-      <div className="flex items-center gap-2 py-16 text-sm text-soft">
-        <Spinner /> {t('common.loading')}
-      </div>
-    );
+    return <LoadingSkeleton />;
   }
   if (error || !data) {
     return <ErrorBox message={t('common.error')} onRetry={reload} retryLabel={t('common.retry')} />;

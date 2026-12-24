@@ -200,8 +200,8 @@ export default function AuthPage() {
                     />
                   </Field>
                   {error ? <ErrorBox message={error} /> : null}
-                  <Button type="submit" className="w-full" disabled={busy}>
-                    {busy ? t('common.working') : t('auth.updatePassword')}
+                  <Button type="submit" className="w-full" disabled={busy} status={busy ? 'loading' : 'idle'}>
+                    {t('auth.updatePassword')}
                   </Button>
                 </form>
               ) : (
@@ -318,14 +318,12 @@ export default function AuthPage() {
                   </p>
                 ) : null}
 
-                <Button type="submit" className="w-full" disabled={busy}>
-                  {busy
-                    ? t('common.working')
-                    : mode === 'login'
-                      ? t('auth.loginBtn')
-                      : mode === 'signup'
-                        ? t('auth.signupBtn')
-                        : t('auth.sendReset')}
+                <Button type="submit" className="w-full" disabled={busy} status={busy ? 'loading' : 'idle'}>
+                  {mode === 'login'
+                    ? t('auth.loginBtn')
+                    : mode === 'signup'
+                      ? t('auth.signupBtn')
+                      : t('auth.sendReset')}
                 </Button>
               </form>
 

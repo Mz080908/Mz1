@@ -5,7 +5,7 @@ import { compareSort, fetchTaxonomy, flattenTopics, useLoad, type Taxonomy } fro
 import { supabase, errorCode } from '../lib/supabase';
 import { errorMessage, useI18n } from '../lib/i18n';
 import type { LearningPath, Subject, Topic } from '../lib/types';
-import { Badge, Button, Card, EmptyState, ErrorBox, Field, Input, Modal, PageHeader, Select, Spinner, Textarea, cx, useToast } from '../components/ui';
+import { Badge, Button, Card, EmptyState, ErrorBox, LoadingSkeleton, Field, Input, Modal, PageHeader, Select, Textarea, cx, useToast } from '../components/ui';
 
 const SWATCHES = ['#98A9C4', '#536684', '#7FC4A6', '#D9B26F', '#E08D7A', '#8FA0E0', '#B39DDB'];
 
@@ -170,11 +170,7 @@ export default function LearningPage() {
   const [busy, setBusy] = useState(false);
 
   if (loading && !data) {
-    return (
-      <div className="flex items-center gap-2 py-16 text-sm text-soft">
-        <Spinner /> {t('common.loading')}
-      </div>
-    );
+    return <LoadingSkeleton />;
   }
   if (error || !data) {
     return <ErrorBox message={t('common.error')} onRetry={reload} retryLabel={t('common.retry')} />;
