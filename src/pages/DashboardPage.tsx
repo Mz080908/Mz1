@@ -240,7 +240,7 @@ export default function DashboardPage() {
       />
 
       {data.openSession ? (
-        <div className="lens mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3">
+        <div className="lens mb-4 flex flex-wrap items-center justify-between gap-3 rounded-card px-4 py-3">
           <span className="flex items-center gap-2 text-sm text-ink">
             <TimerIcon className="h-4 w-4" />
             {t('dash.activeSession')}
@@ -254,11 +254,13 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {kpis.map((kpi) => (
-          <Card key={kpi.label} className="p-4">
-            <p className="text-xs text-soft">{kpi.label}</p>
-            <p className="mt-1 text-xl font-semibold tracking-tight text-ink sm:text-2xl">{kpi.value}</p>
+          <Card key={kpi.label} className="p-4 sm:p-5">
+            <p className="text-xs font-medium text-soft">{kpi.label}</p>
+            <p className="tnum mt-2 text-2xl font-semibold leading-none tracking-tight text-ink sm:text-[2rem]">
+              {kpi.value}
+            </p>
             {kpi.extra}
-            <p className="mt-1.5 text-[11px] text-soft">{kpi.hint}</p>
+            <p className="mt-2 text-xs text-soft">{kpi.hint}</p>
           </Card>
         ))}
       </div>
@@ -273,14 +275,14 @@ export default function DashboardPage() {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={series} margin={{ top: 6, right: 6, left: -18, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="var(--c-chart-grid)" strokeOpacity={0.5} />
-                <XAxis dataKey="label" tick={{ fill: 'var(--c-chart-axis)', fontSize: 11 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: 'var(--c-chart-axis)', fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
+                <XAxis dataKey="label" tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }} axisLine={false} tickLine={false} width={42} />
                 <Tooltip
                   cursor={{ fill: 'var(--c-chart-cursor)', fillOpacity: 0.35 }}
                   contentStyle={{
                     background: 'var(--c-chart-tooltip-bg)',
                     border: '1px solid var(--c-chart-tooltip-border)',
-                    borderRadius: 8,
+                    borderRadius: 12,
                     fontSize: 12,
                     color: 'var(--c-chart-text)',
                   }}
@@ -360,7 +362,7 @@ export default function DashboardPage() {
 
         <Card>
           <h2 className="mb-3 text-sm font-semibold">{t('dash.reviewsDue')}</h2>
-          <div className="flex items-center gap-2 text-2xl font-semibold">
+          <div className="tnum flex items-center gap-2 text-2xl font-semibold leading-none sm:text-[2rem]">
             <RefreshCw className="h-5 w-5 text-soft" />
             {formatNumber(dueNow.length, lang)}
             {overdue > 0 ? <Badge tone="danger">{t('reviews.overdueLabel')}: {formatNumber(overdue, lang)}</Badge> : null}
@@ -416,7 +418,7 @@ export default function DashboardPage() {
                   )}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-ink">{item.text}</span>
-                <span className="shrink-0 text-[11px] text-soft">
+                <span className="tnum shrink-0 text-xs text-soft">
                   {formatDate(item.at, { ...dateOpts, withTime: true })}
                 </span>
               </li>
