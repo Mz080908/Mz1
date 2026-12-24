@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CalendarClock, CalendarDays, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { fetchAllRows, fetchTaxonomy, flattenTopics, useLoad, type Taxonomy } from '../lib/data';
@@ -92,6 +92,18 @@ export default function PlannerPage() {
   const [editor, setEditor] = useState<TaskEditor | null>(null);
   const [busy, setBusy] = useState(false);
   const { data, loading, error, reload } = useLoad(() => loadPlanner(uid), [uid]);
+  const daysRef = useRef<HTMLDivElement>(null);
+
+  // On phones the week strip scrolls sideways; keep the selected day centred.
+  useEffect(() => {
+    if (!window.matchMedia('(max-width: 639px)').matches) return;
+    const wrap = daysRef.current;
+    const selected = wrap?.querySelector<HTMLElement>('[data-selected="true"]');
+    if (!wrap || !selected) return;
+    const wr = wrap.getBoundingClientRect();
+    const sr = selected.getBoundingClientRect();
+    wrap.scrollLeft += sr.left + sr.width / 2 - (wr.left + wr.width / 2);
+  }, [dateKey, loading]);
 
   if (loading && !data) {
     return <LoadingSkeleton />;
@@ -398,7 +410,7 @@ export default function PlannerPage() {
               type="date"
               value={dateKey}
               onChange={(e) => e.target.value && setDateKey(e.target.value)}
-              className="h-8 rounded-lg border border-surface/80 bg-base/60 px-2 text-xs text-ink"
+              className="h-8 rounded-lg border border-surface/80 bg-canvas/60 px-2 text-xs text-ink"
               aria-label={t('common.date')}
             />
             <Button size="sm" variant="secondary" onClick={() => setDateKey(today)} disabled={dateKey === today}>
@@ -407,7 +419,10 @@ export default function PlannerPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-7 gap-1.5">
+        <div
+          ref={daysRef}
+          className="-mx-1 grid auto-cols-[64px] grid-flow-col gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-7 sm:overflow-visible sm:px-0 sm:pb-0"
+        >
           {weekDays.map((key) => {
             const dayList = tasks.filter((task) => task.scheduled_date === key);
             const mins = dayList.reduce((sum, task) => sum + task.planned_minutes, 0);
@@ -416,15 +431,16 @@ export default function PlannerPage() {
               <button
                 key={key}
                 type="button"
+                data-selected={selected ? 'true' : undefined}
                 onClick={() => setDateKey(key)}
                 className={cx(
                   'flex flex-col items-center rounded-2xl border px-1 py-2 text-center transition-[background-color,border-color,color,box-shadow] duration-[var(--motion-fast)] ease-[var(--motion-ease)]',
                   selected
                     ? 'lens border-transparent text-ink'
-                    : 'border-surface/50 bg-base/30 text-soft hover:border-steel hover:text-ink',
+                    : 'border-surface/50 bg-canvas/30 text-soft hover:border-steel hover:text-ink',
                 )}
               >
-                <span className="text-xs">{formatWeekday(key, tz, lang)}</span>
+                <span className="whitespace-nowrap text-xs">{formatWeekday(key, tz, lang)}</span>
                 <span className={cx('mt-0.5 text-sm font-semibold', key === today && !selected && 'text-soft underline underline-offset-2')}>
                   {dayNumber(key)}
                 </span>

@@ -14,6 +14,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { AlertTriangle, Check, Info, Inbox, Loader2, X } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
@@ -106,7 +107,7 @@ export function Card({ children, className }: { children: ReactNode; className?:
 }
 
 export const inputCls =
-  'w-full rounded-xl border border-surface/70 bg-base/50 px-3 py-2 text-sm text-ink placeholder:text-soft/60 transition-[border-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus:border-soft focus:outline-none focus:ring-2 focus:ring-soft/20 disabled:opacity-60';
+  'w-full rounded-xl border border-surface/70 bg-canvas/50 px-3 py-2 text-sm text-ink placeholder:text-soft/60 transition-[border-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--motion-ease)] focus:border-soft focus:outline-none focus:ring-2 focus:ring-soft/20 disabled:opacity-60';
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cx(inputCls, 'h-10', className)} {...rest} />;
@@ -543,13 +544,19 @@ export function Modal({
   const { t } = useI18n();
   const dialogRef = useRef<HTMLDivElement>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+
+  // Capture the trigger during the opening render, before the dialog moves focus.
+  if (open && !wasOpenRef.current) {
+    restoreRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
+  wasOpenRef.current = open;
 
   useEffect(() => {
     if (!open) return;
     const dialog = dialogRef.current;
-    restoreRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
@@ -604,8 +611,15 @@ export function Modal({
     };
   }, [open]);
 
-  return (
-    <AnimatePresence>
+  return createPortal(
+    <AnimatePresence
+      onExitComplete={() => {
+        const restore = restoreRef.current;
+        if (!restore || !document.contains(restore)) return;
+        const active = document.activeElement;
+        if (!active || active === document.body) restore.focus();
+      }}
+    >
       {open ? (
         <motion.div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
@@ -648,7 +662,8 @@ export function Modal({
           </motion.div>
         </motion.div>
       ) : null}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 

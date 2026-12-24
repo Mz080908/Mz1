@@ -385,14 +385,14 @@ export function AppLayout() {
   );
 
   return (
-    <div className="min-h-screen bg-base text-ink">
+    <div className="min-h-screen bg-canvas text-ink">
       <aside className="glass fixed inset-y-0 start-0 z-30 hidden w-60 flex-col border-e border-surface/50 lg:flex">
         {brand}
         <SideNav items={items} />
         {footer}
       </aside>
 
-      <header className="glass sticky top-0 z-30 flex h-14 items-center justify-between border-b border-surface/50 px-4 lg:hidden">
+      <header className="glass sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-between border-b border-surface/50 px-4 pt-[env(safe-area-inset-top)] lg:hidden">
         <span className="flex items-center gap-2">
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-surface ring-1 ring-soft/30">
             <svg viewBox="0 0 32 32" className="h-5 w-5" aria-hidden="true">
@@ -429,7 +429,10 @@ export function AppLayout() {
             onClick={() => setDrawerOpen(false)}
           >
             <motion.div
-              className="glass float flex h-full w-72 max-w-[85vw] flex-col rounded-e-float"
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('nav.menu')}
+              className="glass float flex h-full w-72 max-w-[85vw] flex-col rounded-e-float pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]"
               initial={{ x: dir === 'rtl' ? 48 : -48 }}
               animate={{ x: 0 }}
               exit={{ x: dir === 'rtl' ? 48 : -48 }}
@@ -454,7 +457,7 @@ export function AppLayout() {
         ) : null}
       </AnimatePresence>
 
-      <MobileBar items={items} onMore={() => setDrawerOpen(true)} />
+      {drawerOpen ? null : <MobileBar items={items} onMore={() => setDrawerOpen(true)} />}
 
       <div className="lg:ps-60">
         <div className="mx-auto w-full max-w-6xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:px-8 lg:pb-7 lg:pt-7">
