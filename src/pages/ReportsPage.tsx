@@ -13,7 +13,7 @@ import {
   YAxis,
 } from 'recharts';
 import { useAuth } from '../context/AuthContext';
-import { fetchTaxonomy, useLoad, type Taxonomy } from '../lib/data';
+import { fetchAllRows, fetchTaxonomy, useLoad, type Taxonomy } from '../lib/data';
 import { supabase } from '../lib/supabase';
 import { useI18n } from '../lib/i18n';
 import {
@@ -38,27 +38,38 @@ interface ReportsData {
 }
 
 async function loadReports(userId: string): Promise<ReportsData> {
-  const [sessionsRes, tasksRes, examsRes, tax] = await Promise.all([
-    supabase
-      .from('study_sessions')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('status', 'completed')
-      .order('started_at', { ascending: false })
-      .limit(3000),
-    supabase.from('tasks').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(3000),
-    supabase.from('exams').select('*').eq('user_id', userId).order('exam_date', { ascending: true }).limit(500),
+  const [sessions, tasks, exams, tax] = await Promise.all([
+    fetchAllRows<StudySession>((from, to) =>
+      supabase
+        .from('study_sessions')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('status', 'completed')
+        .order('started_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to),
+    ),
+    fetchAllRows<Task>((from, to) =>
+      supabase
+        .from('tasks')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to),
+    ),
+    fetchAllRows<Exam>((from, to) =>
+      supabase
+        .from('exams')
+        .select('*')
+        .eq('user_id', userId)
+        .order('exam_date', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, to),
+    ),
     fetchTaxonomy(userId),
   ]);
-  for (const res of [sessionsRes, tasksRes, examsRes]) {
-    if (res.error) throw res.error;
-  }
-  return {
-    sessions: (sessionsRes.data ?? []) as StudySession[],
-    tasks: (tasksRes.data ?? []) as Task[],
-    exams: (examsRes.data ?? []) as Exam[],
-    tax,
-  };
+  return { sessions, tasks, exams, tax };
 }
 
 type Period = 'day' | 'week' | 'month' | 'all';

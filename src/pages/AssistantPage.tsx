@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Download, FileJson, FileText, Printer, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { fetchTaxonomy, useLoad } from '../lib/data';
+import { fetchAllRows, fetchTaxonomy, useLoad } from '../lib/data';
 import { supabase } from '../lib/supabase';
 import { useI18n } from '../lib/i18n';
 import {
@@ -47,29 +47,71 @@ interface AssistantData {
 }
 
 async function loadAssistant(userId: string): Promise<AssistantData> {
-  const [sessionsRes, tasksRes, examsRes, reviewsRes, goalsRes, resultsRes, mistakesRes, tax] = await Promise.all([
-    supabase.from('study_sessions').select('*').eq('user_id', userId).order('started_at', { ascending: false }).limit(3000),
-    supabase.from('tasks').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(3000),
-    supabase.from('exams').select('*').eq('user_id', userId).order('exam_date', { ascending: true }).limit(500),
-    supabase.from('reviews').select('*').eq('user_id', userId).order('due_at', { ascending: true }).limit(1000),
-    supabase.from('goals').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(500),
-    supabase.from('exam_topic_results').select('*').eq('user_id', userId).limit(3000),
-    supabase.from('exam_mistakes').select('*').eq('user_id', userId).limit(3000),
+  const [sessions, tasks, exams, reviews, goals, results, mistakes, tax] = await Promise.all([
+    fetchAllRows<StudySession>((from, to) =>
+      supabase
+        .from('study_sessions')
+        .select('*')
+        .eq('user_id', userId)
+        .order('started_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to),
+    ),
+    fetchAllRows<Task>((from, to) =>
+      supabase
+        .from('tasks')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to),
+    ),
+    fetchAllRows<Exam>((from, to) =>
+      supabase
+        .from('exams')
+        .select('*')
+        .eq('user_id', userId)
+        .order('exam_date', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows<Review>((from, to) =>
+      supabase
+        .from('reviews')
+        .select('*')
+        .eq('user_id', userId)
+        .order('due_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows<Goal>((from, to) =>
+      supabase
+        .from('goals')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to),
+    ),
+    fetchAllRows<ExamTopicResult>((from, to) =>
+      supabase
+        .from('exam_topic_results')
+        .select('*')
+        .eq('user_id', userId)
+        .order('id', { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows<ExamMistake>((from, to) =>
+      supabase
+        .from('exam_mistakes')
+        .select('*')
+        .eq('user_id', userId)
+        .order('id', { ascending: true })
+        .range(from, to),
+    ),
     fetchTaxonomy(userId),
   ]);
-  for (const res of [sessionsRes, tasksRes, examsRes, reviewsRes, goalsRes, resultsRes, mistakesRes]) {
-    if (res.error) throw res.error;
-  }
-  return {
-    sessions: (sessionsRes.data ?? []) as StudySession[],
-    tasks: (tasksRes.data ?? []) as Task[],
-    exams: (examsRes.data ?? []) as Exam[],
-    reviews: (reviewsRes.data ?? []) as Review[],
-    goals: (goalsRes.data ?? []) as Goal[],
-    results: (resultsRes.data ?? []) as ExamTopicResult[],
-    mistakes: (mistakesRes.data ?? []) as ExamMistake[],
-    tax,
-  };
+  return { sessions, tasks, exams, reviews, goals, results, mistakes, tax };
 }
 
 interface Insight {

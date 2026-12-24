@@ -11,7 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { fetchTaxonomy, flattenTopics, useLoad, type Taxonomy } from '../lib/data';
+import { fetchAllRows, fetchTaxonomy, flattenTopics, useLoad, type Taxonomy } from '../lib/data';
 import { supabase, errorCode } from '../lib/supabase';
 import { errorMessage, useI18n } from '../lib/i18n';
 import {
@@ -48,19 +48,21 @@ interface PlannerData {
 }
 
 async function loadPlanner(userId: string): Promise<PlannerData> {
-  const [tasksRes, tax] = await Promise.all([
-    supabase
-      .from('tasks')
-      .select('*')
-      .eq('user_id', userId)
-      .order('scheduled_date', { ascending: true, nullsFirst: false })
-      .order('sort_order', { ascending: true })
-      .order('created_at', { ascending: true })
-      .limit(1000),
+  const [tasks, tax] = await Promise.all([
+    fetchAllRows<Task>((from, to) =>
+      supabase
+        .from('tasks')
+        .select('*')
+        .eq('user_id', userId)
+        .order('scheduled_date', { ascending: true, nullsFirst: false })
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, to),
+    ),
     fetchTaxonomy(userId),
   ]);
-  if (tasksRes.error) throw tasksRes.error;
-  return { tasks: (tasksRes.data ?? []) as Task[], tax };
+  return { tasks, tax };
 }
 
 interface TaskEditor {

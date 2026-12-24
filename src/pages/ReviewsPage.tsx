@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Pencil, Plus, SkipForward, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { fetchTaxonomy, flattenTopics, useLoad, type Taxonomy } from '../lib/data';
+import { fetchAllRows, fetchTaxonomy, flattenTopics, useLoad, type Taxonomy } from '../lib/data';
 import { errorCode, supabase } from '../lib/supabase';
 import { errorMessage, useI18n } from '../lib/i18n';
 import { formatDate, formatNumber, todayKey, zonedToUtc } from '../lib/date';
@@ -29,12 +29,19 @@ interface ReviewsData {
 }
 
 async function loadReviews(userId: string): Promise<ReviewsData> {
-  const [reviewsRes, tax] = await Promise.all([
-    supabase.from('reviews').select('*').eq('user_id', userId).order('due_at', { ascending: true }).limit(500),
+  const [reviews, tax] = await Promise.all([
+    fetchAllRows<Review>((from, to) =>
+      supabase
+        .from('reviews')
+        .select('*')
+        .eq('user_id', userId)
+        .order('due_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, to),
+    ),
     fetchTaxonomy(userId),
   ]);
-  if (reviewsRes.error) throw reviewsRes.error;
-  return { reviews: (reviewsRes.data ?? []) as Review[], tax };
+  return { reviews, tax };
 }
 
 interface ReviewEditor {

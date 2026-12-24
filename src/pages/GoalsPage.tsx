@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Check, Pencil, Plus, RotateCcw, Trash2, Archive } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { fetchTaxonomy, flattenTopics, useLoad, type Taxonomy } from '../lib/data';
+import { fetchAllRows, fetchTaxonomy, flattenTopics, useLoad, type Taxonomy } from '../lib/data';
 import { errorCode, supabase } from '../lib/supabase';
 import { errorMessage, useI18n, type TKey } from '../lib/i18n';
 import { addDays, formatDateKey, formatNumber, monthBounds, startOfWeek, todayKey } from '../lib/date';
@@ -32,27 +32,38 @@ interface GoalsData {
 }
 
 async function loadGoals(userId: string): Promise<GoalsData> {
-  const [goalsRes, sessionsRes, tasksRes, tax] = await Promise.all([
-    supabase.from('goals').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(300),
-    supabase
-      .from('study_sessions')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('status', 'completed')
-      .order('started_at', { ascending: false })
-      .limit(2000),
-    supabase.from('tasks').select('*').eq('user_id', userId).eq('status', 'done').limit(2000),
+  const [goals, sessions, tasks, tax] = await Promise.all([
+    fetchAllRows<Goal>((from, to) =>
+      supabase
+        .from('goals')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to),
+    ),
+    fetchAllRows<StudySession>((from, to) =>
+      supabase
+        .from('study_sessions')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('status', 'completed')
+        .order('started_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to),
+    ),
+    fetchAllRows<Task>((from, to) =>
+      supabase
+        .from('tasks')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('status', 'done')
+        .order('id', { ascending: true })
+        .range(from, to),
+    ),
     fetchTaxonomy(userId),
   ]);
-  for (const res of [goalsRes, sessionsRes, tasksRes]) {
-    if (res.error) throw res.error;
-  }
-  return {
-    goals: (goalsRes.data ?? []) as Goal[],
-    sessions: (sessionsRes.data ?? []) as StudySession[],
-    tasks: (tasksRes.data ?? []) as Task[],
-    tax,
-  };
+  return { goals, sessions, tasks, tax };
 }
 
 interface GoalEditor {

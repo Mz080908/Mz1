@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { CheckCircle2, Circle, ClipboardCheck, RefreshCw, Timer as TimerIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useLoad } from '../lib/data';
+import { fetchAllRows, useLoad } from '../lib/data';
 import { supabase, errorCode } from '../lib/supabase';
 import { errorMessage, useI18n } from '../lib/i18n';
 import {
@@ -41,15 +41,26 @@ interface DashboardData {
 }
 
 async function loadDashboard(userId: string): Promise<DashboardData> {
-  const [sessionsRes, tasksRes, goalsRes, reviewsRes, examsRes, openRes] = await Promise.all([
-    supabase
-      .from('study_sessions')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('status', 'completed')
-      .order('started_at', { ascending: false })
-      .limit(500),
-    supabase.from('tasks').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(500),
+  const [sessions, tasks, goals, dueReviews, latestExams, openRes] = await Promise.all([
+    fetchAllRows<StudySession>((from, to) =>
+      supabase
+        .from('study_sessions')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('status', 'completed')
+        .order('started_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to),
+    ),
+    fetchAllRows<Task>((from, to) =>
+      supabase
+        .from('tasks')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to),
+    ),
     supabase
       .from('goals')
       .select('*')
@@ -57,23 +68,27 @@ async function loadDashboard(userId: string): Promise<DashboardData> {
       .eq('status', 'active')
       .order('created_at', { ascending: false })
       .limit(3),
-    supabase
-      .from('reviews')
-      .select('id, due_at')
-      .eq('user_id', userId)
-      .eq('status', 'pending'),
+    fetchAllRows<Pick<Review, 'id' | 'due_at'>>((from, to) =>
+      supabase
+        .from('reviews')
+        .select('id, due_at')
+        .eq('user_id', userId)
+        .eq('status', 'pending')
+        .order('id', { ascending: true })
+        .range(from, to),
+    ),
     supabase.from('exams').select('*').eq('user_id', userId).order('exam_date', { ascending: false }).limit(1),
     supabase.from('study_sessions').select('*').eq('user_id', userId).in('status', ['active', 'paused']).maybeSingle(),
   ]);
-  for (const res of [sessionsRes, tasksRes, goalsRes, reviewsRes, examsRes, openRes]) {
-    if (res.error) throw res.error;
-  }
+  if (goals.error) throw goals.error;
+  if (latestExams.error) throw latestExams.error;
+  if (openRes.error) throw openRes.error;
   return {
-    sessions: (sessionsRes.data ?? []) as StudySession[],
-    tasks: (tasksRes.data ?? []) as Task[],
-    goals: (goalsRes.data ?? []) as Goal[],
-    dueReviews: (reviewsRes.data ?? []) as Pick<Review, 'id' | 'due_at'>[],
-    latestExam: (examsRes.data?.[0] as Exam | undefined) ?? null,
+    sessions,
+    tasks,
+    goals: (goals.data ?? []) as Goal[],
+    dueReviews,
+    latestExam: (latestExams.data?.[0] as Exam | undefined) ?? null,
     openSession: (openRes.data as StudySession | null) ?? null,
   };
 }

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { fetchTaxonomy, flattenTopics, useLoad, type FlatTopic, type Taxonomy } from '../lib/data';
+import { fetchAllRows, fetchTaxonomy, flattenTopics, useLoad, type FlatTopic, type Taxonomy } from '../lib/data';
 import { errorCode, supabase } from '../lib/supabase';
 import { errorMessage, useI18n, type TKey } from '../lib/i18n';
 import { formatDateKey, formatNumber, todayKey } from '../lib/date';
@@ -34,21 +34,35 @@ interface ExamsData {
 }
 
 async function loadExams(userId: string): Promise<ExamsData> {
-  const [examsRes, resultsRes, mistakesRes, tax] = await Promise.all([
-    supabase.from('exams').select('*').eq('user_id', userId).order('exam_date', { ascending: false }).limit(300),
-    supabase.from('exam_topic_results').select('*').eq('user_id', userId).limit(2000),
-    supabase.from('exam_mistakes').select('*').eq('user_id', userId).limit(2000),
+  const [exams, results, mistakes, tax] = await Promise.all([
+    fetchAllRows<Exam>((from, to) =>
+      supabase
+        .from('exams')
+        .select('*')
+        .eq('user_id', userId)
+        .order('exam_date', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to),
+    ),
+    fetchAllRows<ExamTopicResult>((from, to) =>
+      supabase
+        .from('exam_topic_results')
+        .select('*')
+        .eq('user_id', userId)
+        .order('id', { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows<ExamMistake>((from, to) =>
+      supabase
+        .from('exam_mistakes')
+        .select('*')
+        .eq('user_id', userId)
+        .order('id', { ascending: true })
+        .range(from, to),
+    ),
     fetchTaxonomy(userId),
   ]);
-  for (const res of [examsRes, resultsRes, mistakesRes]) {
-    if (res.error) throw res.error;
-  }
-  return {
-    exams: (examsRes.data ?? []) as Exam[],
-    results: (resultsRes.data ?? []) as ExamTopicResult[],
-    mistakes: (mistakesRes.data ?? []) as ExamMistake[],
-    tax,
-  };
+  return { exams, results, mistakes, tax };
 }
 
 const TYPE_KEYS: Record<Exam['exam_type'], TKey> = {

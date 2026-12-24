@@ -41,6 +41,32 @@ export function useLoad<T>(loader: () => Promise<T>, deps: DependencyList): Load
   return { data, loading, error, reload };
 }
 
+export const ROWS_PER_PAGE = 1000;
+
+export interface PageResult<T> {
+  data: T[] | null;
+  error: unknown;
+}
+
+/**
+ * Reads every row of a query in pages. Supabase returns at most 1000 rows per
+ * request by default, so a single .limit(3000) is silently cut at 1000 rows.
+ */
+export async function fetchAllRows<T>(
+  query: (from: number, to: number) => PromiseLike<PageResult<T>>,
+  pageSize = ROWS_PER_PAGE,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await query(from, from + pageSize - 1);
+    if (error) throw error;
+    const page = data ?? [];
+    rows.push(...page);
+    if (page.length < pageSize) break;
+  }
+  return rows;
+}
+
 export interface Taxonomy {
   paths: LearningPath[];
   subjects: Subject[];
