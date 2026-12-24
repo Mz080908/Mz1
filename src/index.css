@@ -271,7 +271,138 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator {
       var(--shadow-primary);
   }
 
+  /* Soft light that follows the pointer on desktop hover. */
+  .btn-sheen::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      120px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(255, 255, 255, 0.3),
+      transparent 65%
+    );
+    opacity: 0;
+    transition: opacity var(--motion-fast) var(--motion-ease);
+    pointer-events: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn-sheen:hover::before {
+      opacity: 1;
+    }
+  }
+
   .tnum {
     font-variant-numeric: tabular-nums;
+  }
+
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--c-surface) 55%, transparent);
+  }
+
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--c-ink) 9%, transparent),
+      transparent
+    );
+    animation: shimmer 1.4s linear infinite;
+  }
+
+  /* Thin light travelling around the running timer card. */
+  .timer-flow::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: conic-gradient(
+      from var(--flow-angle, 0deg),
+      transparent 0deg,
+      transparent 240deg,
+      color-mix(in srgb, var(--c-soft) 80%, transparent) 300deg,
+      var(--c-ink) 335deg,
+      color-mix(in srgb, var(--c-soft) 70%, transparent) 360deg
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    animation: flow-spin 3.2s linear infinite;
+  }
+}
+
+@property --flow-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes flow-spin {
+  to {
+    --flow-angle: 360deg;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.page-enter .card {
+  animation: rise-in 220ms var(--motion-ease) both;
+}
+
+.page-enter .card:nth-child(1) {
+  animation-delay: 0ms;
+}
+
+.page-enter .card:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.page-enter .card:nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.page-enter .card:nth-child(4) {
+  animation-delay: 120ms;
+}
+
+.page-enter .card:nth-child(n + 5) {
+  animation-delay: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after,
+  .timer-flow::before {
+    animation: none !important;
+  }
+
+  .page-enter .card {
+    animation: none !important;
   }
 }

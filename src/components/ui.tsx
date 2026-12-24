@@ -4,18 +4,20 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { AlertTriangle, Check, Info, Loader2, X } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AlertTriangle, Check, Info, Inbox, Loader2, X } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
-import { TRANSITION } from '../lib/motion';
+import { EASE, TRANSITION } from '../lib/motion';
 
 export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(' ');
@@ -36,23 +38,66 @@ const buttonSizes: Record<ButtonSize, string> = {
   md: 'h-10 px-5 text-sm gap-2',
 };
 
+type ButtonStatus = 'idle' | 'loading' | 'success' | 'error';
+
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  /** Async state: label -> spinner -> check mark -> label. Show success only after the server confirms. */
+  status?: ButtonStatus;
 }
 
-export function Button({ variant = 'primary', size = 'md', className, type = 'button', ...rest }: ButtonProps) {
+export function Button({
+  variant = 'primary',
+  size = 'md',
+  className,
+  type = 'button',
+  status = 'idle',
+  children,
+  disabled,
+  onPointerMove,
+  ...rest
+}: ButtonProps) {
+  const ref = useRef<HTMLButtonElement>(null);
+
+  // Soft light follows the pointer on desktop hover only.
+  const handlePointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    onPointerMove?.(e);
+    if (variant !== 'primary' || e.pointerType !== 'mouse') return;
+    const el = ref.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty('--mx', `${((e.clientX - rect.left) / rect.width) * 100}%`);
+    el.style.setProperty('--my', `${((e.clientY - rect.top) / rect.height) * 100}%`);
+  };
+
+  const busy = status === 'loading';
+  const iconGap = size === 'sm' ? 'gap-1.5' : 'gap-2';
+
   return (
     <button
+      ref={ref}
       type={type}
+      disabled={disabled || busy}
+      aria-busy={busy || undefined}
+      data-status={status}
+      onPointerMove={handlePointerMove}
       className={cx(
-        'inline-flex shrink-0 items-center justify-center rounded-full font-medium transition-[background-color,color,box-shadow,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] disabled:cursor-not-allowed disabled:opacity-50',
+        'relative isolate inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-medium transition-[background-color,color,box-shadow,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] active:scale-[0.97] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50',
+        variant === 'primary' && 'btn-sheen',
         buttonVariants[variant],
         buttonSizes[size],
         className,
       )}
       {...rest}
-    />
+    >
+      <span className={cx('relative z-10 inline-flex items-center justify-center', iconGap)}>
+        {status === 'loading' ? <Spinner /> : null}
+        {status === 'success' ? <Check className="h-4 w-4" aria-hidden="true" /> : null}
+        {status === 'error' ? <AlertTriangle className="h-4 w-4" aria-hidden="true" /> : null}
+        {status === 'loading' || status === 'success' ? <span className="sr-only">{children}</span> : children}
+      </span>
+    </button>
   );
 }
 
@@ -137,6 +182,287 @@ export function Progress({ value, className }: { value: number; className?: stri
   );
 }
 
+export function ProgressRing({
+  value,
+  size = 72,
+  stroke = 6,
+  className,
+  children,
+}: {
+  value: number;
+  size?: number;
+  stroke?: number;
+  className?: string;
+  children?: ReactNode;
+}) {
+  const clamped = Math.min(100, Math.max(0, value));
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference * (1 - clamped / 100);
+  return (
+    <div className={cx('relative inline-flex shrink-0 items-center justify-center', className)} style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="var(--c-surface)" strokeOpacity={0.7} strokeWidth={stroke} />
+        <motion.circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="var(--c-chart-line)"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          initial={{ strokeDashoffset: circumference }}
+          animate={{ strokeDashoffset: offset }}
+          transition={{ duration: 0.6, ease: EASE }}
+        />
+      </svg>
+      {children ? <span className="absolute inset-0 flex items-center justify-center">{children}</span> : null}
+    </div>
+  );
+}
+
+/** Elastic complete circle for tasks: pop + drawn check mark. */
+export function TaskCheck({
+  done,
+  onToggle,
+  label,
+  busy,
+  className,
+}: {
+  done: boolean;
+  onToggle: () => void;
+  label: string;
+  busy?: boolean;
+  className?: string;
+}) {
+  return (
+    <motion.button
+      type="button"
+      onClick={onToggle}
+      disabled={busy}
+      aria-label={label}
+      aria-pressed={done}
+      whileTap={{ scale: 0.82 }}
+      transition={TRANSITION.fast}
+      className={cx(
+        'relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors duration-[var(--motion-fast)] disabled:opacity-50',
+        done ? 'text-good' : 'text-soft hover:text-good',
+        className,
+      )}
+    >
+      <motion.span
+        className={cx('flex h-5 w-5 items-center justify-center rounded-full', done && 'bg-good/15')}
+        animate={done ? { scale: [1, 1.28, 0.94, 1] } : { scale: 1 }}
+        transition={done ? { duration: 0.45, ease: EASE, times: [0, 0.35, 0.7, 1] } : TRANSITION.fast}
+      >
+        <svg viewBox="0 0 20 20" className="h-4.5 w-4.5" aria-hidden="true">
+          <circle cx="10" cy="10" r="8.4" fill="none" stroke="currentColor" strokeWidth="1.6" opacity={done ? 0.55 : 1} />
+          {done ? (
+            <motion.path
+              d="M6 10.2l2.7 2.7L14.2 7"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 0.3, ease: EASE, delay: 0.05 }}
+            />
+          ) : null}
+        </svg>
+      </motion.span>
+    </motion.button>
+  );
+}
+
+/** Counts a number up on first mount only; later value changes show at once. */
+export function CountUp({
+  value,
+  format,
+  className,
+}: {
+  value: number;
+  format: (n: number) => string;
+  className?: string;
+}) {
+  const reduce = useReducedMotion();
+  const [shown, setShown] = useState(reduce ? value : 0);
+  const first = useRef(true);
+
+  useEffect(() => {
+    if (!first.current) {
+      setShown(value);
+      return;
+    }
+    first.current = false;
+    if (reduce || value <= 0) {
+      setShown(value);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const duration = 700;
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setShown(Math.round(value * eased));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, reduce]);
+
+  return <span className={cx('tnum', className)}>{format(shown)}</span>;
+}
+
+export function Skeleton({ className }: { className?: string }) {
+  return <div aria-hidden="true" className={cx('skeleton rounded-xl', className)} />;
+}
+
+/** Layout-shaped loading placeholder. */
+export function LoadingSkeleton({ variant = 'default' }: { variant?: 'default' | 'dashboard' }) {
+  const { t } = useI18n();
+  return (
+    <div role="status">
+      <span className="sr-only">{t('common.loading')}</span>
+      <div className="mb-6 space-y-2">
+        <Skeleton className="h-8 w-44" />
+        <Skeleton className="h-4 w-72 max-w-full" />
+      </div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className={cx('rounded-card', variant === 'dashboard' ? 'h-28' : 'h-24')} />
+        ))}
+      </div>
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <Skeleton className={cx('rounded-card lg:col-span-2', variant === 'dashboard' ? 'h-60' : 'h-64')} />
+        <Skeleton className={cx('rounded-card', variant === 'dashboard' ? 'h-60' : 'h-64')} />
+      </div>
+    </div>
+  );
+}
+
+export interface ChartTooltipItem {
+  name?: string | number;
+  value?: number | string;
+  color?: string;
+  dataKey?: string | number;
+  payload?: Record<string, unknown>;
+}
+
+export function ChartTooltip({
+  active,
+  payload,
+  label,
+  labelFormatter,
+  valueFormatter,
+}: {
+  active?: boolean;
+  payload?: ChartTooltipItem[];
+  label?: string | number;
+  labelFormatter?: (label: string | number | undefined, payload?: ChartTooltipItem[]) => ReactNode;
+  valueFormatter?: (value: number | string, name: string | number | undefined, item: ChartTooltipItem) => [ReactNode, ReactNode] | ReactNode;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  const title = labelFormatter ? labelFormatter(label, payload) : label;
+  return (
+    <div className="chart-tooltip glass float rounded-2xl px-3.5 py-2.5 text-xs">
+      {title !== undefined && title !== '' ? <p className="mb-1 font-medium text-soft">{title}</p> : null}
+      <ul className="space-y-0.5">
+        {payload.map((item, index) => {
+          const value = item.value ?? 0;
+          const name = item.name ?? '';
+          const out = valueFormatter ? valueFormatter(value, name, item) : null;
+          const pair: [ReactNode, ReactNode] = Array.isArray(out) ? (out as [ReactNode, ReactNode]) : [out ?? value, name];
+          return (
+            <li key={index} className="flex items-center gap-2">
+              <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: item.color ?? 'var(--c-chart-bar)' }} />
+              <span className="tnum font-semibold text-ink">{pair[0]}</span>
+              <span className="text-soft">{pair[1]}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+export interface PillTabOption<T extends string> {
+  key: T;
+  label: ReactNode;
+}
+
+/** Segmented control with one sliding pill behind the active option. */
+export function PillTabs<T extends string>({
+  value,
+  onChange,
+  options,
+  className,
+  ariaLabel,
+}: {
+  value: T;
+  onChange: (next: T) => void;
+  options: PillTabOption<T>[];
+  className?: string;
+  ariaLabel?: string;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const update = () => {
+      const el = wrap.querySelector<HTMLElement>('[data-active="true"]');
+      if (!el) return;
+      setPill({ left: el.offsetLeft, width: el.offsetWidth });
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(wrap);
+    Array.from(wrap.children).forEach((child) => ro.observe(child));
+    void document.fonts?.ready.then(update);
+    return () => ro.disconnect();
+  }, [value, options.length]);
+
+  return (
+    <div
+      ref={wrapRef}
+      role="tablist"
+      aria-label={ariaLabel}
+      className={cx('relative inline-flex max-w-full items-center gap-1 overflow-x-auto whitespace-nowrap rounded-full border border-surface/60 bg-panel/50 p-1', className)}
+    >
+      {pill ? (
+        <motion.span
+          aria-hidden="true"
+          className="lens pointer-events-none absolute top-1 bottom-1 rounded-full"
+          initial={false}
+          animate={{ left: pill.left, width: pill.width }}
+          transition={{ left: { duration: 0.36, ease: EASE }, width: { duration: 0.55, ease: EASE } }}
+        />
+      ) : null}
+      {options.map((opt) => (
+        <button
+          key={opt.key}
+          type="button"
+          role="tab"
+          aria-selected={value === opt.key}
+          data-active={value === opt.key}
+          onClick={() => onChange(opt.key)}
+          className={cx(
+            'relative z-10 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors duration-[var(--motion-fast)] focus-visible:outline-offset-4',
+            value === opt.key ? 'text-ink' : 'text-soft hover:text-ink',
+          )}
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function PageHeader({
   title,
   subtitle,
@@ -161,13 +487,21 @@ export function EmptyState({
   title,
   hint,
   action,
+  icon,
 }: {
   title: string;
   hint?: string;
   action?: ReactNode;
+  icon?: ReactNode;
 }) {
   return (
     <div className="rounded-card border border-dashed border-surface/70 bg-panel/40 px-4 py-8 text-center">
+      <span
+        className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface/50 text-soft"
+        aria-hidden="true"
+      >
+        {icon ?? <Inbox className="h-5 w-5" />}
+      </span>
       <p className="text-sm font-medium text-ink">{title}</p>
       {hint ? <p className="mx-auto mt-1 max-w-md text-xs text-soft">{hint}</p> : null}
       {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
@@ -357,7 +691,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[70] flex justify-center px-4">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-[70] flex justify-center px-4 lg:bottom-4">
         <AnimatePresence>
           {current ? (
             <motion.div
