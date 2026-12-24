@@ -74,13 +74,22 @@ async function loadReports(userId: string): Promise<ReportsData> {
 
 type Period = 'day' | 'week' | 'month' | 'all';
 
-const CHART_COLORS = ['#98A9C4', '#536684', '#7FC4A6', '#D9B26F', '#E08D7A', '#8FA0E0', '#B39DDB'];
+const CHART_COLORS = [
+  'var(--c-chart-1)',
+  'var(--c-chart-2)',
+  'var(--c-chart-3)',
+  'var(--c-chart-4)',
+  'var(--c-chart-5)',
+  'var(--c-chart-6)',
+  'var(--c-chart-7)',
+];
 
 const tooltipStyle = {
-  background: '#1E263B',
-  border: '1px solid #303D59',
+  background: 'var(--c-chart-tooltip-bg)',
+  border: '1px solid var(--c-chart-tooltip-border)',
   borderRadius: 8,
   fontSize: 12,
+  color: 'var(--c-chart-text)',
 };
 
 export default function ReportsPage() {
@@ -241,16 +250,16 @@ export default function ReportsPage() {
               <div className="h-56 w-full" dir="ltr">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={chartSeries} margin={{ top: 6, right: 8, left: -18, bottom: 0 }}>
-                    <CartesianGrid vertical={false} stroke="#303D59" strokeOpacity={0.5} />
-                    <XAxis dataKey="label" tick={{ fill: '#98A9C4', fontSize: 10 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: '#98A9C4', fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
+                    <CartesianGrid vertical={false} stroke="var(--c-chart-grid)" strokeOpacity={0.5} />
+                    <XAxis dataKey="label" tick={{ fill: 'var(--c-chart-axis)', fontSize: 10 }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fill: 'var(--c-chart-axis)', fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
                     <Tooltip
                       contentStyle={tooltipStyle}
-                      labelStyle={{ color: '#98A9C4' }}
+                      labelStyle={{ color: 'var(--c-chart-axis)' }}
                       labelFormatter={(_label, payload) => (payload?.[0]?.payload as { full?: string } | undefined)?.full ?? ''}
                       formatter={(value) => [formatMinutes(Number(value), lang), t('reports.netStudy')]}
                     />
-                    <Area type="monotone" dataKey="minutes" stroke="#98A9C4" strokeWidth={2} fill="#536684" fillOpacity={0.35} />
+                    <Area type="monotone" dataKey="minutes" stroke="var(--c-chart-line)" strokeWidth={2} fill="var(--c-chart-area)" fillOpacity={0.35} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -264,20 +273,20 @@ export default function ReportsPage() {
                 <div className="w-full" style={{ height: Math.max(180, subjectData.length * 36 + 30) }} dir="ltr">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={subjectData} layout="vertical" margin={{ top: 4, right: 16, left: 4, bottom: 0 }}>
-                      <CartesianGrid horizontal={false} stroke="#303D59" strokeOpacity={0.5} />
-                      <XAxis type="number" tick={{ fill: '#98A9C4', fontSize: 10 }} axisLine={false} tickLine={false} />
+                      <CartesianGrid horizontal={false} stroke="var(--c-chart-grid)" strokeOpacity={0.5} />
+                      <XAxis type="number" tick={{ fill: 'var(--c-chart-axis)', fontSize: 10 }} axisLine={false} tickLine={false} />
                       <YAxis
                         type="category"
                         dataKey="name"
                         width={86}
-                        tick={{ fill: '#DCE3EF', fontSize: 11 }}
+                        tick={{ fill: 'var(--c-chart-text)', fontSize: 11 }}
                         axisLine={false}
                         tickLine={false}
                       />
                       <Tooltip
-                        cursor={{ fill: '#303D59', fillOpacity: 0.35 }}
+                        cursor={{ fill: 'var(--c-chart-cursor)', fillOpacity: 0.35 }}
                         contentStyle={tooltipStyle}
-                        labelStyle={{ color: '#98A9C4' }}
+                        labelStyle={{ color: 'var(--c-chart-axis)' }}
                         formatter={(value) => [formatMinutes(Number(value), lang), t('reports.netStudy')]}
                       />
                       <Bar dataKey="minutes" radius={[0, 4, 4, 0]} maxBarSize={18} />
@@ -296,16 +305,16 @@ export default function ReportsPage() {
               <div className="h-52 w-full" dir="ltr">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={examTrendData} margin={{ top: 6, right: 12, left: -18, bottom: 0 }}>
-                    <CartesianGrid vertical={false} stroke="#303D59" strokeOpacity={0.5} />
-                    <XAxis dataKey="label" tick={{ fill: '#98A9C4', fontSize: 10 }} axisLine={false} tickLine={false} />
-                    <YAxis domain={[0, 100]} tick={{ fill: '#98A9C4', fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
+                    <CartesianGrid vertical={false} stroke="var(--c-chart-grid)" strokeOpacity={0.5} />
+                    <XAxis dataKey="label" tick={{ fill: 'var(--c-chart-axis)', fontSize: 10 }} axisLine={false} tickLine={false} />
+                    <YAxis domain={[0, 100]} tick={{ fill: 'var(--c-chart-axis)', fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
                     <Tooltip
                       contentStyle={tooltipStyle}
-                      labelStyle={{ color: '#98A9C4' }}
+                      labelStyle={{ color: 'var(--c-chart-axis)' }}
                       labelFormatter={(_label, payload) => (payload?.[0]?.payload as { title?: string } | undefined)?.title ?? ''}
                       formatter={(value) => [`${formatNumber(Number(value), lang)}%`, t('exams.scorePercent')]}
                     />
-                    <Line type="monotone" dataKey="percent" stroke="#98A9C4" strokeWidth={2} dot={{ r: 3, fill: '#98A9C4' }} />
+                    <Line type="monotone" dataKey="percent" stroke="var(--c-chart-line)" strokeWidth={2} dot={{ r: 3, fill: 'var(--c-chart-line)' }} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>

@@ -272,16 +272,22 @@ export default function DashboardPage() {
           <div className="h-44 w-full" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={series} margin={{ top: 6, right: 6, left: -18, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="#303D59" strokeOpacity={0.5} />
-                <XAxis dataKey="label" tick={{ fill: '#98A9C4', fontSize: 11 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: '#98A9C4', fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
+                <CartesianGrid vertical={false} stroke="var(--c-chart-grid)" strokeOpacity={0.5} />
+                <XAxis dataKey="label" tick={{ fill: 'var(--c-chart-axis)', fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: 'var(--c-chart-axis)', fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
                 <Tooltip
-                  cursor={{ fill: '#303D59', fillOpacity: 0.35 }}
-                  contentStyle={{ background: '#1E263B', border: '1px solid #303D59', borderRadius: 8, fontSize: 12 }}
-                  labelStyle={{ color: '#98A9C4' }}
+                  cursor={{ fill: 'var(--c-chart-cursor)', fillOpacity: 0.35 }}
+                  contentStyle={{
+                    background: 'var(--c-chart-tooltip-bg)',
+                    border: '1px solid var(--c-chart-tooltip-border)',
+                    borderRadius: 8,
+                    fontSize: 12,
+                    color: 'var(--c-chart-text)',
+                  }}
+                  labelStyle={{ color: 'var(--c-chart-axis)' }}
                   formatter={(value) => [formatMinutes(Number(value), lang), t('dash.studyToday')]}
                 />
-                <Bar dataKey="minutes" fill="#98A9C4" radius={[4, 4, 0, 0]} maxBarSize={34} />
+                <Bar dataKey="minutes" fill="var(--c-chart-bar)" radius={[4, 4, 0, 0]} maxBarSize={34} />
               </BarChart>
             </ResponsiveContainer>
           </div>

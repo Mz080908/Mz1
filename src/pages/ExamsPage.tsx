@@ -371,15 +371,21 @@ export default function ExamsPage() {
           <div className="h-40 w-full" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={trend} margin={{ top: 6, right: 12, left: -18, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="#303D59" strokeOpacity={0.5} />
-                <XAxis dataKey="title" tick={{ fill: '#98A9C4', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis domain={[0, 100]} tick={{ fill: '#98A9C4', fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
+                <CartesianGrid vertical={false} stroke="var(--c-chart-grid)" strokeOpacity={0.5} />
+                <XAxis dataKey="title" tick={{ fill: 'var(--c-chart-axis)', fontSize: 10 }} axisLine={false} tickLine={false} />
+                <YAxis domain={[0, 100]} tick={{ fill: 'var(--c-chart-axis)', fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
                 <Tooltip
-                  contentStyle={{ background: '#1E263B', border: '1px solid #303D59', borderRadius: 8, fontSize: 12 }}
-                  labelStyle={{ color: '#98A9C4' }}
+                  contentStyle={{
+                    background: 'var(--c-chart-tooltip-bg)',
+                    border: '1px solid var(--c-chart-tooltip-border)',
+                    borderRadius: 8,
+                    fontSize: 12,
+                    color: 'var(--c-chart-text)',
+                  }}
+                  labelStyle={{ color: 'var(--c-chart-axis)' }}
                   formatter={(value) => [`${formatNumber(Number(value), lang)}%`, t('exams.scorePercent')]}
                 />
-                <Line type="monotone" dataKey="percent" stroke="#98A9C4" strokeWidth={2} dot={{ r: 3, fill: '#98A9C4' }} />
+                <Line type="monotone" dataKey="percent" stroke="var(--c-chart-line)" strokeWidth={2} dot={{ r: 3, fill: 'var(--c-chart-line)' }} />
               </LineChart>
             </ResponsiveContainer>
           </div>

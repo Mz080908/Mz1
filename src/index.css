@@ -15,6 +15,22 @@
   --c-primary-ink: #dce3ef;
   --c-primary-hover: #98a9c4;
   --c-primary-hover-ink: #111522;
+  --c-chart-grid: #303d59;
+  --c-chart-axis: #98a9c4;
+  --c-chart-bar: #98a9c4;
+  --c-chart-line: #98a9c4;
+  --c-chart-area: #536684;
+  --c-chart-cursor: #303d59;
+  --c-chart-tooltip-bg: #1e263b;
+  --c-chart-tooltip-border: #303d59;
+  --c-chart-text: #dce3ef;
+  --c-chart-1: #98a9c4;
+  --c-chart-2: #536684;
+  --c-chart-3: #7fc4a6;
+  --c-chart-4: #d9b26f;
+  --c-chart-5: #e08d7a;
+  --c-chart-6: #8fa0e0;
+  --c-chart-7: #b39ddb;
   color-scheme: dark;
 }
 
@@ -31,6 +47,22 @@
   --c-primary-ink: #f7faff;
   --c-primary-hover: #35445c;
   --c-primary-hover-ink: #ffffff;
+  --c-chart-grid: #c4cede;
+  --c-chart-axis: #536684;
+  --c-chart-bar: #536684;
+  --c-chart-line: #3f5373;
+  --c-chart-area: #98a9c4;
+  --c-chart-cursor: #d6deec;
+  --c-chart-tooltip-bg: #ffffff;
+  --c-chart-tooltip-border: #d6deec;
+  --c-chart-text: #141a2a;
+  --c-chart-1: #536684;
+  --c-chart-2: #7a8fb3;
+  --c-chart-3: #2f7a5e;
+  --c-chart-4: #a97a26;
+  --c-chart-5: #b34747;
+  --c-chart-6: #5468b8;
+  --c-chart-7: #7b5fa8;
   color-scheme: light;
 }
 
