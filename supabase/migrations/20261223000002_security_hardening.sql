@@ -133,7 +133,14 @@ create policy "topics_delete_own" on public.topics for delete to authenticated
 
 -- ---------- trigger functions are not RPCs ----------
 revoke all on function public.handle_new_user() from public, anon, authenticated;
-revoke all on function public.rls_auto_enable() from public, anon, authenticated;
+-- rls_auto_enable exists only on hosted Supabase projects, not on a fresh database.
+do $$
+begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    revoke all on function public.rls_auto_enable() from public, anon, authenticated;
+  end if;
+end
+$$;
 
 -- ---------- fix delete rules ----------
 -- Deleting a learning path must not delete its subjects.
