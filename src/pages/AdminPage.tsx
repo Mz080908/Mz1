@@ -171,7 +171,7 @@ export default function AdminPage() {
             <div className="-mx-2 overflow-x-auto">
               <table className="w-full min-w-[640px] text-start text-sm">
                 <thead>
-                  <tr className="text-[11px] text-soft">
+                  <tr className="text-xs text-soft">
                     <th className="px-2 pb-2 text-start font-medium">{t('admin.nameCol')}</th>
                     <th className="px-2 pb-2 text-start font-medium">{t('admin.emailCol')}</th>
                     <th className="px-2 pb-2 text-start font-medium">{t('admin.roleCol')}</th>
@@ -242,7 +242,7 @@ export default function AdminPage() {
             <div className="-mx-2 overflow-x-auto">
               <table className="w-full min-w-[620px] text-start text-sm">
                 <thead>
-                  <tr className="text-[11px] text-soft">
+                  <tr className="text-xs text-soft">
                     <th className="px-2 pb-2 text-start font-medium">{t('admin.emailCol')}</th>
                     <th className="px-2 pb-2 text-start font-medium">{t('admin.roleCol')}</th>
                     <th className="px-2 pb-2 text-start font-medium">{t('admin.statusCol')}</th>

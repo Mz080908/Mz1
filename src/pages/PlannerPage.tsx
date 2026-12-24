@@ -312,7 +312,7 @@ export default function PlannerPage() {
             {task.status === 'cancelled' ? <Badge>{t('planner.statusCancelled')}</Badge> : null}
             {overdue ? <Badge tone="danger">{t('planner.dueDate')}: {formatDateKey(task.due_date as string, dateOpts)}</Badge> : null}
           </div>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-soft">
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-soft">
             {task.subject_id ? <span>{subjectName(task.subject_id)}</span> : null}
             {task.topic_id && topicName(task.topic_id) ? <span>· {topicName(task.topic_id)}</span> : null}
             {opts?.showDate && task.scheduled_date ? <span>· {formatDateKey(task.scheduled_date, dateOpts)}</span> : null}
@@ -439,11 +439,11 @@ export default function PlannerPage() {
                     : 'border-surface/50 bg-base/30 text-soft hover:border-steel hover:text-ink',
                 )}
               >
-                <span className="text-[10px]">{formatWeekday(key, tz, lang)}</span>
+                <span className="text-xs">{formatWeekday(key, tz, lang)}</span>
                 <span className={cx('mt-0.5 text-sm font-semibold', key === today && !selected && 'text-soft underline underline-offset-2')}>
                   {dayNumber(key)}
                 </span>
-                <span className="mt-0.5 h-4 text-[10px] text-soft">{mins > 0 ? `${formatNumber(mins, lang)}′` : ''}</span>
+                <span className="mt-0.5 h-4 text-xs text-soft">{mins > 0 ? `${formatNumber(mins, lang)}′` : ''}</span>
               </button>
             );
           })}
@@ -458,7 +458,7 @@ export default function PlannerPage() {
           { label: t('planner.summaryRemaining'), value: formatNumber(remainingCount, lang) },
         ].map((item) => (
           <Card key={item.label} className="p-3">
-            <p className="text-[11px] text-soft">{item.label}</p>
+            <p className="text-xs text-soft">{item.label}</p>
             <p className="mt-0.5 text-base font-semibold">{item.value}</p>
           </Card>
         ))}

@@ -369,8 +369,8 @@ export default function SettingsPage() {
               </Button>
               {perm === 'granted' ? <Badge tone="good">{t('settings.notificationsGranted')}</Badge> : null}
             </div>
-            <p className="mt-2 text-[11px] text-soft">{permText}</p>
-            <p className="mt-2 text-[11px] leading-5 text-soft">
+            <p className="mt-2 text-xs text-soft">{permText}</p>
+            <p className="mt-2 text-xs leading-5 text-soft">
               {pushSubscribed ? t('settings.pushReady') : t('settings.pushNotConfigured')}
             </p>
           </Card>

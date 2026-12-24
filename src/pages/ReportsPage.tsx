@@ -251,8 +251,8 @@ export default function ReportsPage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={chartSeries} margin={{ top: 6, right: 8, left: -18, bottom: 0 }}>
                     <CartesianGrid vertical={false} stroke="var(--c-chart-grid)" strokeOpacity={0.5} />
-                    <XAxis dataKey="label" tick={{ fill: 'var(--c-chart-axis)', fontSize: 10 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: 'var(--c-chart-axis)', fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
+                    <XAxis dataKey="label" tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }} axisLine={false} tickLine={false} width={42} />
                     <Tooltip
                       contentStyle={tooltipStyle}
                       labelStyle={{ color: 'var(--c-chart-axis)' }}
@@ -274,12 +274,12 @@ export default function ReportsPage() {
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={subjectData} layout="vertical" margin={{ top: 4, right: 16, left: 4, bottom: 0 }}>
                       <CartesianGrid horizontal={false} stroke="var(--c-chart-grid)" strokeOpacity={0.5} />
-                      <XAxis type="number" tick={{ fill: 'var(--c-chart-axis)', fontSize: 10 }} axisLine={false} tickLine={false} />
+                      <XAxis type="number" tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }} axisLine={false} tickLine={false} />
                       <YAxis
                         type="category"
                         dataKey="name"
                         width={86}
-                        tick={{ fill: 'var(--c-chart-text)', fontSize: 11 }}
+                        tick={{ fill: 'var(--c-chart-text)', fontSize: 12 }}
                         axisLine={false}
                         tickLine={false}
                       />
@@ -306,8 +306,8 @@ export default function ReportsPage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={examTrendData} margin={{ top: 6, right: 12, left: -18, bottom: 0 }}>
                     <CartesianGrid vertical={false} stroke="var(--c-chart-grid)" strokeOpacity={0.5} />
-                    <XAxis dataKey="label" tick={{ fill: 'var(--c-chart-axis)', fontSize: 10 }} axisLine={false} tickLine={false} />
-                    <YAxis domain={[0, 100]} tick={{ fill: 'var(--c-chart-axis)', fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
+                    <XAxis dataKey="label" tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis domain={[0, 100]} tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }} axisLine={false} tickLine={false} width={42} />
                     <Tooltip
                       contentStyle={tooltipStyle}
                       labelStyle={{ color: 'var(--c-chart-axis)' }}

@@ -282,7 +282,7 @@ export default function TimerPage() {
                     <CircleStop className="h-4 w-4" /> {t('timer.finish')}
                   </Button>
                 </div>
-                <p className="mt-4 max-w-md text-[11px] text-soft">{t('timer.recoveryHint')}</p>
+                <p className="mt-4 max-w-md text-xs text-soft">{t('timer.recoveryHint')}</p>
               </div>
             ) : (
               <>
@@ -407,7 +407,7 @@ export default function TimerPage() {
 
         <Card>
           <h2 className="mb-1 text-sm font-semibold">{t('timer.sessionHistory')}</h2>
-          <p className="mb-3 text-[11px] text-soft">{t('timer.timezoneNote', { tz })}</p>
+          <p className="mb-3 text-xs text-soft">{t('timer.timezoneNote', { tz })}</p>
           {sessions.length === 0 ? (
             <EmptyState title={t('timer.noSessions')} />
           ) : (
@@ -422,7 +422,7 @@ export default function TimerPage() {
                       {formatMinutes(session.accumulated_seconds, lang, 'seconds')}
                     </span>
                   </div>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-soft">
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-soft">
                     <span>{formatDate(session.started_at, dateOpts)}</span>
                     <span>
                       {formatTime(session.started_at, tz, lang)}
@@ -431,7 +431,7 @@ export default function TimerPage() {
                     <Badge>{session.source === 'manual' ? t('timer.manualEntry') : t('nav.timer')}</Badge>
                     {session.task_id && taskTitle(session.task_id) ? <span className="truncate">{taskTitle(session.task_id)}</span> : null}
                   </div>
-                  {session.note ? <p className="mt-1 truncate text-[11px] text-soft">{session.note}</p> : null}
+                  {session.note ? <p className="mt-1 truncate text-xs text-soft">{session.note}</p> : null}
                 </li>
               ))}
             </ul>

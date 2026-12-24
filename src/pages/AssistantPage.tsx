@@ -469,7 +469,7 @@ export default function AssistantPage() {
               ))}
             </div>
           )}
-          <p className="mt-3 text-[11px] leading-5 text-soft">{t('assistant.notAi')}</p>
+          <p className="mt-3 text-xs leading-5 text-soft">{t('assistant.notAi')}</p>
         </div>
 
         <Card>
@@ -497,7 +497,7 @@ export default function AssistantPage() {
               <Download className="h-4 w-4" /> {t('assistant.exportExamsCsv')}
             </Button>
           </div>
-          <p className="mt-3 text-[11px] leading-5 text-soft">{t('assistant.backupNote')}</p>
+          <p className="mt-3 text-xs leading-5 text-soft">{t('assistant.backupNote')}</p>
         </Card>
       </div>
     </div>

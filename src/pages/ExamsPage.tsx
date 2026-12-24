@@ -372,8 +372,8 @@ export default function ExamsPage() {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={trend} margin={{ top: 6, right: 12, left: -18, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="var(--c-chart-grid)" strokeOpacity={0.5} />
-                <XAxis dataKey="title" tick={{ fill: 'var(--c-chart-axis)', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis domain={[0, 100]} tick={{ fill: 'var(--c-chart-axis)', fontSize: 10 }} axisLine={false} tickLine={false} width={42} />
+                <XAxis dataKey="title" tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }} axisLine={false} tickLine={false} />
+                <YAxis domain={[0, 100]} tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }} axisLine={false} tickLine={false} width={42} />
                 <Tooltip
                   contentStyle={{
                     background: 'var(--c-chart-tooltip-bg)',
@@ -415,7 +415,7 @@ export default function ExamsPage() {
                     >
                       <span className="min-w-0">
                         <span className="block truncate text-sm">{exam.title}</span>
-                        <span className="block text-[11px] text-soft">{formatDateKey(exam.exam_date, dateOpts)}</span>
+                        <span className="block text-xs text-soft">{formatDateKey(exam.exam_date, dateOpts)}</span>
                       </span>
                       {percent != null ? (
                         <span className="shrink-0 text-xs font-medium">{formatNumber(percent, lang)}%</span>
@@ -461,19 +461,19 @@ export default function ExamsPage() {
 
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="rounded-lg bg-base/40 p-3">
-                  <p className="text-[11px] text-soft">{t('exams.scorePercent')}</p>
+                  <p className="text-xs text-soft">{t('exams.scorePercent')}</p>
                   <p className="mt-0.5 text-lg font-semibold">{score != null ? `${formatNumber(score, lang)}%` : '—'}</p>
                 </div>
                 <div className="rounded-lg bg-base/40 p-3">
-                  <p className="text-[11px] text-soft">{t('exams.accuracy')}</p>
+                  <p className="text-xs text-soft">{t('exams.accuracy')}</p>
                   <p className="mt-0.5 text-lg font-semibold">{accuracy != null ? `${formatNumber(accuracy, lang)}%` : '—'}</p>
                 </div>
                 <div className="rounded-lg bg-base/40 p-3">
-                  <p className="text-[11px] text-soft">{t('exams.totalQuestions')}</p>
+                  <p className="text-xs text-soft">{t('exams.totalQuestions')}</p>
                   <p className="mt-0.5 text-lg font-semibold">{formatNumber(selected.total_questions, lang)}</p>
                 </div>
                 <div className="rounded-lg bg-base/40 p-3">
-                  <p className="text-[11px] text-soft">
+                  <p className="text-xs text-soft">
                     {t('exams.correct')} / {t('exams.incorrect')} / {t('exams.unanswered')}
                   </p>
                   <p className="mt-0.5 text-lg font-semibold">
@@ -544,7 +544,7 @@ export default function ExamsPage() {
                           </span>
                         </div>
                         <Progress value={pct} className="mt-1.5" />
-                        <p className="mt-1 text-[11px] text-soft">
+                        <p className="mt-1 text-xs text-soft">
                           {t('exams.correct')}: {formatNumber(row.correct, lang)} · {t('exams.incorrect')}:{' '}
                           {formatNumber(row.incorrect, lang)} · {t('exams.unanswered')}: {formatNumber(row.unanswered, lang)}
                           {row.notes ? ` · ${row.notes}` : ''}
@@ -690,7 +690,7 @@ export default function ExamsPage() {
               </Field>
             </div>
             {editor.scoringMode === 'penalty' ? (
-              <p className="text-[11px] text-soft">
+              <p className="text-xs text-soft">
                 {t('exams.scoringPenalty')}: (max(0, {t('exams.correct')} − {t('exams.incorrect')} × {editor.penalty || '0'}) ÷ {t('exams.totalQuestions')})
               </p>
             ) : null}

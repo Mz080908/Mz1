@@ -315,7 +315,7 @@ export default function ReviewsPage() {
                         <h3 className="text-sm font-semibold text-ink">{review.title}</h3>
                         <Badge tone={overdue ? 'danger' : 'info'}>{overdue ? t('reviews.overdueLabel') : t('reviews.dueNow')}</Badge>
                       </div>
-                      <p className="mt-1 text-[11px] text-soft">
+                      <p className="mt-1 text-xs text-soft">
                         {meta(review) ? `${meta(review)} · ` : ''}
                         {t('reviews.dueAt')}: {formatDate(review.due_at, { ...dateOpts, withTime: true })}
                       </p>
@@ -381,7 +381,7 @@ export default function ReviewsPage() {
                 <li key={review.id} className="flex items-center gap-2 px-2 py-2.5">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm text-ink">{review.title}</p>
-                    <p className="text-[11px] text-soft">
+                    <p className="text-xs text-soft">
                       {meta(review) ? `${meta(review)} · ` : ''}
                       {t('reviews.dueIn', { date: formatDate(review.due_at, { ...dateOpts, withTime: true }) })}
                     </p>
@@ -426,7 +426,7 @@ export default function ReviewsPage() {
                         <Badge tone={RESULT_TONE[review.last_result]}>{t(RESULT_KEYS[review.last_result])}</Badge>
                       ) : null}
                     </div>
-                    <p className="text-[11px] text-soft">
+                    <p className="text-xs text-soft">
                       {meta(review) ? `${meta(review)} · ` : ''}
                       {review.completed_at ? formatDate(review.completed_at, { ...dateOpts, withTime: true }) : ''}
                     </p>
@@ -446,7 +446,7 @@ export default function ReviewsPage() {
         )
       ) : null}
 
-      <p className="mt-4 text-[11px] leading-5 text-soft">{t('reviews.algorithmNote')}</p>
+      <p className="mt-4 text-xs leading-5 text-soft">{t('reviews.algorithmNote')}</p>
 
       <Modal open={editor !== null} onClose={() => setEditor(null)} title={editor?.id ? t('reviews.editReview') : t('reviews.addReview')}>
         {editor ? (

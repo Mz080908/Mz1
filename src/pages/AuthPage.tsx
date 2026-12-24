@@ -288,7 +288,7 @@ export default function AuthPage() {
                     {mode === 'login' ? (
                       <button
                         type="button"
-                        className="mt-1 text-[11px] text-soft underline-offset-2 hover:text-ink hover:underline"
+                        className="mt-1 text-xs text-soft underline-offset-2 hover:text-ink hover:underline"
                         onClick={() => setMode('forgot')}
                       >
                         {t('auth.forgot')}
@@ -331,7 +331,7 @@ export default function AuthPage() {
 
               {mode !== 'forgot' ? (
                 <>
-                  <div className="my-4 flex items-center gap-3 text-[11px] text-soft/80">
+                  <div className="my-4 flex items-center gap-3 text-xs text-soft/80">
                     <span className="h-px flex-1 bg-surface/70" />
                     {t('auth.or')}
                     <span className="h-px flex-1 bg-surface/70" />

@@ -262,7 +262,7 @@ export default function GoalsPage() {
               </Badge>
               <Badge>{t(SCOPE_KEYS[goal.scope])}</Badge>
             </div>
-            <p className="mt-1 text-[11px] text-soft">
+            <p className="mt-1 text-xs text-soft">
               {[subject, topic].filter(Boolean).join(' · ')}
               {subject || topic ? ' · ' : ''}
               {formatDateKey(goal.start_date, dateOpts)}

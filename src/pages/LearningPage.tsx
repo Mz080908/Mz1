@@ -84,7 +84,7 @@ function TopicNode({
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm text-ink">{topic.name}</span>
           {topic.estimated_minutes ? (
-            <span className="block text-[11px] text-soft">{topic.estimated_minutes}′</span>
+            <span className="block text-xs text-soft">{topic.estimated_minutes}′</span>
           ) : null}
         </span>
         <div className="flex shrink-0 items-center gap-0.5 opacity-100 sm:opacity-60 sm:group-hover:opacity-100">
@@ -378,7 +378,7 @@ export default function LearningPage() {
                     <span className="min-w-0 flex-1 truncate text-sm" title={path.description ?? ''}>
                       {path.name}
                     </span>
-                    <span className="text-[11px] text-soft">
+                    <span className="text-xs text-soft">
                       {tax.subjects.filter((subject) => subject.learning_path_id === path.id).length}
                     </span>
                     <button
@@ -438,7 +438,7 @@ export default function LearningPage() {
                   .filter((group) => group.items.length > 0)
                   .map((group) => (
                     <div key={group.key ?? 'none'}>
-                      <p className="mb-1 px-1 text-[11px] font-medium uppercase tracking-wide text-soft/80">{group.label}</p>
+                      <p className="mb-1 px-1 text-xs font-medium uppercase tracking-wide text-soft/80">{group.label}</p>
                       <ul className="space-y-0.5">
                         {group.items.map((subject) => (
                           <li key={subject.id} className="group flex items-center gap-1 rounded-lg hover:bg-surface/30">
@@ -452,7 +452,7 @@ export default function LearningPage() {
                             >
                               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: subject.color ?? '#536684' }} />
                               <span className="truncate">{subject.name}</span>
-                              <span className="ms-auto text-[11px] text-soft">
+                              <span className="ms-auto text-xs text-soft">
                                 {tax.topics.filter((topic) => topic.subject_id === subject.id).length}
                               </span>
                             </button>
@@ -512,7 +512,7 @@ export default function LearningPage() {
                   </Button>
                 </div>
               </div>
-              <p className="mb-3 flex items-center gap-2 text-[11px] text-soft">
+              <p className="mb-3 flex items-center gap-2 text-xs text-soft">
                 <Badge>{t('learning.parentTopic')}</Badge>
                 {t('learning.hierarchyHint')}
               </p>
