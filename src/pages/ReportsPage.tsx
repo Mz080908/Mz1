@@ -28,7 +28,18 @@ import {
 } from '../lib/date';
 import { buildPeriodStats, examPercent } from '../lib/stats';
 import type { Exam, StudySession, Task } from '../lib/types';
-import { Card, EmptyState, ErrorBox, PageHeader, Progress, Spinner, cx } from '../components/ui';
+import {
+  Card,
+  ChartTooltip,
+  CountUp,
+  EmptyState,
+  ErrorBox,
+  LoadingSkeleton,
+  PageHeader,
+  PillTabs,
+  Progress,
+  type ChartTooltipItem,
+} from '../components/ui';
 
 interface ReportsData {
   sessions: StudySession[];
@@ -84,14 +95,6 @@ const CHART_COLORS = [
   'var(--c-chart-7)',
 ];
 
-const tooltipStyle = {
-  background: 'var(--c-chart-tooltip-bg)',
-  border: '1px solid var(--c-chart-tooltip-border)',
-  borderRadius: 8,
-  fontSize: 12,
-  color: 'var(--c-chart-text)',
-};
-
 export default function ReportsPage() {
   const { profile, settings, preferences } = useAuth();
   const { t, lang } = useI18n();
@@ -105,11 +108,7 @@ export default function ReportsPage() {
   const [period, setPeriod] = useState<Period>('week');
 
   if (loading && !data) {
-    return (
-      <div className="flex items-center gap-2 py-16 text-sm text-soft">
-        <Spinner /> {t('common.loading')}
-      </div>
-    );
+    return <LoadingSkeleton />;
   }
   if (error || !data) {
     return <ErrorBox message={t('common.error')} onRetry={reload} retryLabel={t('common.retry')} />;
@@ -183,23 +182,12 @@ export default function ReportsPage() {
         title={t('reports.title')}
         subtitle={t('reports.subtitle')}
         actions={
-          <div className="flex flex-wrap gap-1.5">
-            {periods.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => setPeriod(item.key)}
-                className={cx(
-                  'rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
-                  period === item.key
-                    ? 'lens text-ink'
-                    : 'border border-surface/60 text-soft hover:border-steel hover:text-ink',
-                )}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+          <PillTabs
+            value={period}
+            onChange={setPeriod}
+            ariaLabel={t('reports.title')}
+            options={periods.map((item) => ({ key: item.key, label: item.label }))}
+          />
         }
       />
 
@@ -207,14 +195,16 @@ export default function ReportsPage() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { label: t('reports.netStudy'), value: formatMinutes(stats.minutes, lang) },
-          { label: t('reports.sessionsCount'), value: formatNumber(stats.sessionsCount, lang) },
-          { label: t('reports.tasksCompleted'), value: formatNumber(stats.tasksCompleted, lang) },
-          { label: t('reports.avgPerDay'), value: avgPerDay > 0 ? formatMinutes(avgPerDay, lang) : '—' },
+          { label: t('reports.netStudy'), raw: stats.minutes, format: (n: number) => formatMinutes(n, lang) },
+          { label: t('reports.sessionsCount'), raw: stats.sessionsCount, format: (n: number) => formatNumber(n, lang) },
+          { label: t('reports.tasksCompleted'), raw: stats.tasksCompleted, format: (n: number) => formatNumber(n, lang) },
+          { label: t('reports.avgPerDay'), raw: avgPerDay, format: (n: number) => (n > 0 ? formatMinutes(n, lang) : '—') },
         ].map((item) => (
           <Card key={item.label} className="p-4">
             <p className="text-xs text-soft">{item.label}</p>
-            <p className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">{item.value}</p>
+            <p className="tnum mt-1 text-xl font-semibold tracking-tight sm:text-2xl">
+              <CountUp value={item.raw} format={item.format} />
+            </p>
           </Card>
         ))}
       </div>
@@ -251,15 +241,35 @@ export default function ReportsPage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={chartSeries} margin={{ top: 6, right: 8, left: -18, bottom: 0 }}>
                     <CartesianGrid vertical={false} stroke="var(--c-chart-grid)" strokeOpacity={0.5} />
-                    <XAxis dataKey="label" tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <XAxis
+                      dataKey="label"
+                      reversed={lang === 'fa'}
+                      tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
                     <YAxis tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }} axisLine={false} tickLine={false} width={42} />
                     <Tooltip
-                      contentStyle={tooltipStyle}
-                      labelStyle={{ color: 'var(--c-chart-axis)' }}
-                      labelFormatter={(_label, payload) => (payload?.[0]?.payload as { full?: string } | undefined)?.full ?? ''}
-                      formatter={(value) => [formatMinutes(Number(value), lang), t('reports.netStudy')]}
+                      content={(props) => (
+                        <ChartTooltip
+                          active={props.active}
+                          payload={props.payload as unknown as ChartTooltipItem[]}
+                          label={props.label as string | number | undefined}
+                          labelFormatter={(_label, payload) => (payload?.[0]?.payload as { full?: string } | undefined)?.full ?? ''}
+                          valueFormatter={(value) => [formatMinutes(Number(value), lang), t('reports.netStudy')]}
+                        />
+                      )}
                     />
-                    <Area type="monotone" dataKey="minutes" stroke="var(--c-chart-line)" strokeWidth={2} fill="var(--c-chart-area)" fillOpacity={0.35} />
+                    <Area
+                      type="monotone"
+                      dataKey="minutes"
+                      stroke="var(--c-chart-line)"
+                      strokeWidth={2}
+                      fill="var(--c-chart-area)"
+                      fillOpacity={0.35}
+                      animationDuration={450}
+                      animationEasing="ease-out"
+                    />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -285,11 +295,23 @@ export default function ReportsPage() {
                       />
                       <Tooltip
                         cursor={{ fill: 'var(--c-chart-cursor)', fillOpacity: 0.35 }}
-                        contentStyle={tooltipStyle}
-                        labelStyle={{ color: 'var(--c-chart-axis)' }}
-                        formatter={(value) => [formatMinutes(Number(value), lang), t('reports.netStudy')]}
+                        content={(props) => (
+                          <ChartTooltip
+                            active={props.active}
+                            payload={props.payload as unknown as ChartTooltipItem[]}
+                            label={props.label as string | number | undefined}
+                            labelFormatter={(label) => label ?? ''}
+                            valueFormatter={(value) => [formatMinutes(Number(value), lang), t('reports.netStudy')]}
+                          />
+                        )}
                       />
-                      <Bar dataKey="minutes" radius={[0, 4, 4, 0]} maxBarSize={18} />
+                      <Bar
+                        dataKey="minutes"
+                        radius={[0, 4, 4, 0]}
+                        maxBarSize={18}
+                        animationDuration={450}
+                        animationEasing="ease-out"
+                      />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -306,15 +328,34 @@ export default function ReportsPage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={examTrendData} margin={{ top: 6, right: 12, left: -18, bottom: 0 }}>
                     <CartesianGrid vertical={false} stroke="var(--c-chart-grid)" strokeOpacity={0.5} />
-                    <XAxis dataKey="label" tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <XAxis
+                      dataKey="label"
+                      reversed={lang === 'fa'}
+                      tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
                     <YAxis domain={[0, 100]} tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }} axisLine={false} tickLine={false} width={42} />
                     <Tooltip
-                      contentStyle={tooltipStyle}
-                      labelStyle={{ color: 'var(--c-chart-axis)' }}
-                      labelFormatter={(_label, payload) => (payload?.[0]?.payload as { title?: string } | undefined)?.title ?? ''}
-                      formatter={(value) => [`${formatNumber(Number(value), lang)}%`, t('exams.scorePercent')]}
+                      content={(props) => (
+                        <ChartTooltip
+                          active={props.active}
+                          payload={props.payload as unknown as ChartTooltipItem[]}
+                          label={props.label as string | number | undefined}
+                          labelFormatter={(_label, payload) => (payload?.[0]?.payload as { title?: string } | undefined)?.title ?? ''}
+                          valueFormatter={(value) => [`${formatNumber(Number(value), lang)}%`, t('exams.scorePercent')]}
+                        />
+                      )}
                     />
-                    <Line type="monotone" dataKey="percent" stroke="var(--c-chart-line)" strokeWidth={2} dot={{ r: 3, fill: 'var(--c-chart-line)' }} />
+                    <Line
+                      type="monotone"
+                      dataKey="percent"
+                      stroke="var(--c-chart-line)"
+                      strokeWidth={2}
+                      dot={{ r: 3, fill: 'var(--c-chart-line)' }}
+                      animationDuration={450}
+                      animationEasing="ease-out"
+                    />
                   </LineChart>
                 </ResponsiveContainer>
               </div>

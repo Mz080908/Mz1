@@ -1,15 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import {
-  CalendarClock,
-  CalendarDays,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Circle,
-  Pencil,
-  Plus,
-  Trash2,
-} from 'lucide-react';
+import { CalendarClock, CalendarDays, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { fetchAllRows, fetchTaxonomy, flattenTopics, useLoad, type Taxonomy } from '../lib/data';
 import { supabase, errorCode } from '../lib/supabase';
@@ -34,9 +24,10 @@ import {
   Field,
   Input,
   Modal,
+  LoadingSkeleton,
   PageHeader,
   Select,
-  Spinner,
+  TaskCheck,
   Textarea,
   cx,
   useToast,
@@ -103,11 +94,7 @@ export default function PlannerPage() {
   const { data, loading, error, reload } = useLoad(() => loadPlanner(uid), [uid]);
 
   if (loading && !data) {
-    return (
-      <div className="flex items-center gap-2 py-16 text-sm text-soft">
-        <Spinner /> {t('common.loading')}
-      </div>
-    );
+    return <LoadingSkeleton />;
   }
   if (error || !data) {
     return <ErrorBox message={t('common.error')} onRetry={reload} retryLabel={t('common.retry')} />;
@@ -289,14 +276,12 @@ export default function PlannerPage() {
     const overdue = task.due_date && task.due_date < today && isOpenStatus(task);
     return (
       <li key={task.id} className="flex items-start gap-2.5 rounded-lg px-2 py-2.5 hover:bg-surface/25">
-        <button
-          type="button"
-          onClick={() => void toggleTask(task)}
-          className="mt-0.5 shrink-0 text-soft hover:text-good"
-          aria-label={task.status === 'done' ? t('planner.undoneToast') : t('planner.completeLabel')}
-        >
-          {task.status === 'done' ? <CheckCircle2 className="h-4.5 w-4.5 text-good" /> : <Circle className="h-4.5 w-4.5" />}
-        </button>
+        <TaskCheck
+          done={task.status === 'done'}
+          onToggle={() => void toggleTask(task)}
+          label={task.status === 'done' ? t('planner.undoneToast') : t('planner.completeLabel')}
+          className="-ms-1 mt-0.5"
+        />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className={cx('text-sm font-medium', task.status === 'done' ? 'text-soft line-through' : 'text-ink')}>
@@ -433,7 +418,7 @@ export default function PlannerPage() {
                 type="button"
                 onClick={() => setDateKey(key)}
                 className={cx(
-                  'flex flex-col items-center rounded-lg border px-1 py-2 text-center transition-colors',
+                  'flex flex-col items-center rounded-2xl border px-1 py-2 text-center transition-[background-color,border-color,color,box-shadow] duration-[var(--motion-fast)] ease-[var(--motion-ease)]',
                   selected
                     ? 'lens border-transparent text-ink'
                     : 'border-surface/50 bg-base/30 text-soft hover:border-steel hover:text-ink',
@@ -627,8 +612,8 @@ export default function PlannerPage() {
               <Button variant="ghost" onClick={() => setEditor(null)}>
                 {t('common.cancel')}
               </Button>
-              <Button type="submit" disabled={busy}>
-                {busy ? t('common.working') : t('common.save')}
+              <Button type="submit" disabled={busy} status={busy ? 'loading' : 'idle'}>
+                {t('common.save')}
               </Button>
             </div>
           </form>

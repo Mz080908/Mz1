@@ -15,10 +15,11 @@ import {
   ErrorBox,
   Field,
   Input,
+  LoadingSkeleton,
   Modal,
   PageHeader,
+  PillTabs,
   Select,
-  Spinner,
   Textarea,
   useToast,
 } from '../components/ui';
@@ -90,11 +91,7 @@ export default function ReviewsPage() {
   }, []);
 
   if (loading && !data) {
-    return (
-      <div className="flex items-center gap-2 py-16 text-sm text-soft">
-        <Spinner /> {t('common.loading')}
-      </div>
-    );
+    return <LoadingSkeleton />;
   }
   if (error || !data) {
     return <ErrorBox message={t('common.error')} onRetry={reload} retryLabel={t('common.retry')} />;
@@ -283,21 +280,20 @@ export default function ReviewsPage() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap gap-1.5">
-        {tabs.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            onClick={() => setTab(item.key)}
-            className={
-              tab === item.key
-                ? 'lens rounded-lg px-3 py-1.5 text-xs font-medium text-ink'
-                : 'rounded-lg border border-surface/60 px-3 py-1.5 text-xs text-soft hover:border-steel hover:text-ink'
-            }
-          >
-            {item.label} <span className="ms-1 text-soft">{formatNumber(item.count, lang)}</span>
-          </button>
-        ))}
+      <div className="mb-4">
+        <PillTabs
+          value={tab}
+          onChange={setTab}
+          ariaLabel={t('reviews.title')}
+          options={tabs.map((item) => ({
+            key: item.key,
+            label: (
+              <>
+                {item.label} <span className="ms-1 text-soft">{formatNumber(item.count, lang)}</span>
+              </>
+            ),
+          }))}
+        />
       </div>
 
       {tab === 'due' ? (

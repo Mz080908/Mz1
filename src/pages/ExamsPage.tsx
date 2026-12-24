@@ -12,18 +12,20 @@ import {
   Badge,
   Button,
   Card,
+  ChartTooltip,
   EmptyState,
   ErrorBox,
   Field,
   Input,
+  LoadingSkeleton,
   Modal,
   PageHeader,
   Progress,
   Select,
-  Spinner,
   Textarea,
   cx,
   useToast,
+  type ChartTooltipItem,
 } from '../components/ui';
 
 interface ExamsData {
@@ -125,11 +127,7 @@ export default function ExamsPage() {
   const [mkCount, setMkCount] = useState('1');
 
   if (loading && !data) {
-    return (
-      <div className="flex items-center gap-2 py-16 text-sm text-soft">
-        <Spinner /> {t('common.loading')}
-      </div>
-    );
+    return <LoadingSkeleton />;
   }
   if (error || !data) {
     return <ErrorBox message={t('common.error')} onRetry={reload} retryLabel={t('common.retry')} />;
@@ -372,20 +370,34 @@ export default function ExamsPage() {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={trend} margin={{ top: 6, right: 12, left: -18, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="var(--c-chart-grid)" strokeOpacity={0.5} />
-                <XAxis dataKey="title" tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }} axisLine={false} tickLine={false} />
+                <XAxis
+                  dataKey="title"
+                  reversed={lang === 'fa'}
+                  tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
                 <YAxis domain={[0, 100]} tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }} axisLine={false} tickLine={false} width={42} />
                 <Tooltip
-                  contentStyle={{
-                    background: 'var(--c-chart-tooltip-bg)',
-                    border: '1px solid var(--c-chart-tooltip-border)',
-                    borderRadius: 8,
-                    fontSize: 12,
-                    color: 'var(--c-chart-text)',
-                  }}
-                  labelStyle={{ color: 'var(--c-chart-axis)' }}
-                  formatter={(value) => [`${formatNumber(Number(value), lang)}%`, t('exams.scorePercent')]}
+                  content={(props) => (
+                    <ChartTooltip
+                      active={props.active}
+                      payload={props.payload as unknown as ChartTooltipItem[]}
+                      label={props.label as string | number | undefined}
+                      labelFormatter={(label) => label ?? ''}
+                      valueFormatter={(value) => [`${formatNumber(Number(value), lang)}%`, t('exams.scorePercent')]}
+                    />
+                  )}
                 />
-                <Line type="monotone" dataKey="percent" stroke="var(--c-chart-line)" strokeWidth={2} dot={{ r: 3, fill: 'var(--c-chart-line)' }} />
+                <Line
+                  type="monotone"
+                  dataKey="percent"
+                  stroke="var(--c-chart-line)"
+                  strokeWidth={2}
+                  dot={{ r: 3, fill: 'var(--c-chart-line)' }}
+                  animationDuration={450}
+                  animationEasing="ease-out"
+                />
               </LineChart>
             </ResponsiveContainer>
           </div>
