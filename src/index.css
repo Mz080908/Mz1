@@ -31,6 +31,29 @@
   --c-chart-5: #e08d7a;
   --c-chart-6: #8fa0e0;
   --c-chart-7: #b39ddb;
+
+  /* Depth: page < card < floating */
+  --c-card-from: #242d46;
+  --c-card-to: #1a2236;
+  --c-rim: rgba(220, 227, 239, 0.12);
+  --c-rim-strong: rgba(220, 227, 239, 0.2);
+  --c-hairline: rgba(48, 61, 89, 0.7);
+  --c-float-bg: rgba(30, 38, 59, 0.9);
+  --shadow-card: 0 12px 28px -20px rgba(2, 5, 12, 0.9);
+  --shadow-float: 0 28px 64px -28px rgba(2, 5, 12, 0.9), 0 4px 14px -8px rgba(2, 5, 12, 0.6);
+  --shadow-primary: 0 10px 24px -14px rgba(83, 102, 132, 0.9);
+
+  /* Ambient light behind the page */
+  --c-ambient-1: rgba(83, 102, 132, 0.36);
+  --c-ambient-2: rgba(86, 120, 190, 0.2);
+  --c-ambient-line: rgba(152, 169, 196, 0.14);
+
+  /* Motion tokens */
+  --motion-fast: 150ms;
+  --motion-normal: 250ms;
+  --motion-slow: 450ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
   color-scheme: dark;
 }
 
@@ -63,6 +86,23 @@
   --c-chart-5: #b34747;
   --c-chart-6: #5468b8;
   --c-chart-7: #7b5fa8;
+
+  /* Depth: page < card < floating */
+  --c-card-from: #ffffff;
+  --c-card-to: #f5f8fd;
+  --c-rim: rgba(255, 255, 255, 0.9);
+  --c-rim-strong: rgba(255, 255, 255, 0.95);
+  --c-hairline: rgba(83, 102, 132, 0.22);
+  --c-float-bg: rgba(255, 255, 255, 0.9);
+  --shadow-card: 0 14px 30px -22px rgba(20, 30, 50, 0.45);
+  --shadow-float: 0 28px 64px -28px rgba(20, 30, 50, 0.45), 0 4px 14px -8px rgba(20, 30, 50, 0.2);
+  --shadow-primary: 0 10px 24px -14px rgba(53, 68, 92, 0.65);
+
+  /* Ambient light behind the page */
+  --c-ambient-1: rgba(83, 102, 132, 0.16);
+  --c-ambient-2: rgba(86, 120, 190, 0.12);
+  --c-ambient-line: rgba(83, 102, 132, 0.12);
+
   color-scheme: light;
 }
 
@@ -80,6 +120,8 @@
   --color-primary-hover: var(--c-primary-hover);
   --color-primary-hover-ink: var(--c-primary-hover-ink);
   --font-sans: 'Inter Variable', 'Vazirmatn Variable', ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 18px;
+  --radius-float: 20px;
 }
 
 html {
@@ -104,6 +146,40 @@ body {
   font-size: 14px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Ambient light: two faint static blue arcs behind the page. */
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 50%;
+}
+
+body::before {
+  width: min(84vw, 980px);
+  aspect-ratio: 1;
+  top: -34vw;
+  inset-inline-start: -20vw;
+  background: radial-gradient(closest-side, var(--c-ambient-1) 0%, transparent 72%);
+  border: 1px solid var(--c-ambient-line);
+}
+
+body::after {
+  width: min(64vw, 760px);
+  aspect-ratio: 1;
+  bottom: -30vw;
+  inset-inline-end: -18vw;
+  background: radial-gradient(closest-side, var(--c-ambient-2) 0%, transparent 70%);
+  border: 1px solid var(--c-ambient-line);
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
 }
 
 * {
@@ -156,16 +232,46 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator {
 }
 
 @layer components {
+  /* Active nav pill and selected filter pill (solid, not glass). */
   .lens {
-    background: color-mix(in srgb, var(--c-steel) 22%, var(--c-panel));
+    background: color-mix(in srgb, var(--c-steel) 24%, var(--c-panel));
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--c-soft) 35%, transparent),
-      0 8px 28px -12px color-mix(in srgb, var(--c-soft) 45%, transparent);
+      inset 0 1px 0 0 var(--c-rim),
+      0 0 0 1px color-mix(in srgb, var(--c-soft) 28%, transparent);
   }
 
+  /* Card depth level: top-to-bottom gradient, 1px light rim, soft shadow. */
+  .card {
+    background: linear-gradient(180deg, var(--c-card-from) 0%, var(--c-card-to) 100%);
+    border: 1px solid var(--c-hairline);
+    box-shadow:
+      inset 0 1px 0 0 var(--c-rim),
+      var(--shadow-card);
+  }
+
+  /* Floating depth level: modal, toast, drawer items. */
+  .float {
+    background: var(--c-float-bg);
+    border: 1px solid var(--c-hairline);
+    box-shadow:
+      inset 0 1px 0 0 var(--c-rim-strong),
+      var(--shadow-float);
+  }
+
+  /* Glass is reserved for navigation, modal and toast. */
   .glass {
-    background: color-mix(in srgb, var(--c-panel) 78%, transparent);
-    backdrop-filter: blur(14px) saturate(120%);
-    -webkit-backdrop-filter: blur(14px) saturate(120%);
+    background: color-mix(in srgb, var(--c-panel) 74%, transparent);
+    backdrop-filter: blur(16px) saturate(125%);
+    -webkit-backdrop-filter: blur(16px) saturate(125%);
+  }
+
+  .btn-primary {
+    box-shadow:
+      inset 0 1px 0 0 color-mix(in srgb, var(--c-ink) 22%, transparent),
+      var(--shadow-primary);
+  }
+
+  .tnum {
+    font-variant-numeric: tabular-nums;
   }
 }
