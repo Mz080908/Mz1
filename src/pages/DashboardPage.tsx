@@ -235,7 +235,7 @@ export default function DashboardPage() {
         actions={
           <Button variant="secondary" size="sm" onClick={reload} disabled={loading}>
             {loading ? <Spinner /> : null}
-            {t('common.retry')}
+            {t('common.refresh')}
           </Button>
         }
       />

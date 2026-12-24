@@ -22,6 +22,7 @@ export const en = {
   'common.close': 'Close',
   'common.loading': 'Loading…',
   'common.retry': 'Retry',
+  'common.refresh': 'Refresh',
   'common.confirm': 'Confirm',
   'common.optional': 'optional',
   'common.today': 'Today',

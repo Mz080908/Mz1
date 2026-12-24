@@ -23,6 +23,7 @@ export const fa: Record<TKey, string> = {
   'common.close': 'بستن',
   'common.loading': 'در حال بارگذاری…',
   'common.retry': 'تلاش دوباره',
+  'common.refresh': 'به‌روزرسانی',
   'common.confirm': 'تأیید',
   'common.optional': 'اختیاری',
   'common.today': 'امروز',
