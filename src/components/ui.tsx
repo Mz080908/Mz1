@@ -14,6 +14,7 @@ import {
 } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertTriangle, Check, Info, Loader2, X } from 'lucide-react';
+import { useI18n } from '../lib/i18n';
 
 export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(' ');
@@ -204,14 +205,69 @@ export function Modal({
   footer?: ReactNode;
   wide?: boolean;
 }) {
+  const { t } = useI18n();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const restoreRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    const dialog = dialogRef.current;
+    restoreRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const getFocusable = (): HTMLElement[] => {
+      if (!dialog) return [];
+      return Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+
+    const focusTimer = window.setTimeout(() => {
+      if (dialog && !dialog.contains(document.activeElement)) {
+        (getFocusable()[0] ?? dialog).focus();
+      }
+    }, 0);
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const focusable = getFocusable();
+      if (focusable.length === 0) {
+        e.preventDefault();
+        dialog?.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey) {
+        if (active === first || !dialog?.contains(active)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !dialog?.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+      const restore = restoreRef.current;
+      if (restore && document.contains(restore)) restore.focus();
+    };
+  }, [open]);
 
   return (
     <AnimatePresence>
@@ -227,11 +283,13 @@ export function Modal({
           }}
         >
           <motion.div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-label={title}
+            tabIndex={-1}
             className={cx(
-              'flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl border border-surface/70 bg-panel shadow-2xl sm:rounded-xl',
+              'flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl border border-surface/70 bg-panel shadow-2xl focus:outline-none sm:rounded-xl',
               wide ? 'sm:max-w-2xl' : 'sm:max-w-lg',
             )}
             initial={{ opacity: 0, y: 16 }}
@@ -244,7 +302,7 @@ export function Modal({
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Close"
+                aria-label={t('common.close')}
                 className="rounded-lg p-1.5 text-soft hover:bg-surface/60 hover:text-ink"
               >
                 <X className="h-4 w-4" />
