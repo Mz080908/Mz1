@@ -22,11 +22,12 @@ import {
   ErrorBox,
   Field,
   Input,
+  LoadingSkeleton,
   Modal,
   PageHeader,
   Select,
-  Spinner,
   Textarea,
+  cx,
   useToast,
 } from '../components/ui';
 
@@ -85,6 +86,12 @@ export default function TimerPage() {
   const [taskId, setTaskId] = useState('');
   const [finishOpen, setFinishOpen] = useState(false);
   const [finishNote, setFinishNote] = useState('');
+  const [success, setSuccess] = useState<'start' | 'finish' | 'manual' | null>(null);
+
+  const flashSuccess = (key: 'start' | 'finish' | 'manual') => {
+    setSuccess(key);
+    window.setTimeout(() => setSuccess((current) => (current === key ? null : current)), 1200);
+  };
 
   const [mDate, setMDate] = useState(today);
   const [mStart, setMStart] = useState('09:00');
@@ -118,11 +125,7 @@ export default function TimerPage() {
   }, [open]);
 
   if (loading && !data) {
-    return (
-      <div className="flex items-center gap-2 py-16 text-sm text-soft">
-        <Spinner /> {t('common.loading')}
-      </div>
-    );
+    return <LoadingSkeleton />;
   }
   if (error || !data) {
     return <ErrorBox message={t('common.error')} onRetry={reload} retryLabel={t('common.retry')} />;
@@ -165,6 +168,7 @@ export default function TimerPage() {
       return;
     }
     setNow(Date.now());
+    flashSuccess('start');
     toast(t('timer.sessionStarted'));
     reload();
   };
@@ -213,6 +217,7 @@ export default function TimerPage() {
     setFinishOpen(false);
     setFinishNote('');
     setNow(Date.now());
+    flashSuccess('finish');
     toast(t('timer.sessionFinished', { minutes: formatMinutes(saved?.accumulated_seconds ?? elapsed, lang, 'seconds') }));
     reload();
   };
@@ -241,6 +246,7 @@ export default function TimerPage() {
       return;
     }
     setMNote('');
+    flashSuccess('manual');
     toast(t('timer.manualSaved'));
     reload();
   };
@@ -251,7 +257,7 @@ export default function TimerPage() {
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
-          <Card>
+          <Card className={cx('relative overflow-hidden', open?.status === 'active' && 'timer-flow')}>
             {open ? (
               <div className="flex flex-col items-center py-4 text-center">
                 <Badge tone={open.status === 'active' ? 'good' : 'neutral'}>
@@ -270,12 +276,12 @@ export default function TimerPage() {
                 </p>
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
                   {open.status === 'active' ? (
-                    <Button variant="secondary" onClick={() => void pause()} disabled={busy}>
-                      <Pause className="h-4 w-4" /> {t('timer.pause')}
+                    <Button variant="secondary" onClick={() => void pause()} disabled={busy} status={busy ? 'loading' : 'idle'}>
+                      {busy ? null : <Pause className="h-4 w-4" />} {t('timer.pause')}
                     </Button>
                   ) : (
-                    <Button variant="secondary" onClick={() => void resume()} disabled={busy}>
-                      <Play className="h-4 w-4" /> {t('timer.resume')}
+                    <Button variant="secondary" onClick={() => void resume()} disabled={busy} status={busy ? 'loading' : 'idle'}>
+                      {busy ? null : <Play className="h-4 w-4" />} {t('timer.resume')}
                     </Button>
                   )}
                   <Button onClick={() => setFinishOpen(true)} disabled={busy}>
@@ -331,8 +337,12 @@ export default function TimerPage() {
                   </Field>
                 </div>
                 <div className="mt-4">
-                  <Button onClick={() => void start()} disabled={busy}>
-                    <Play className="h-4 w-4" /> {t('timer.startBtn')}
+                  <Button
+                    onClick={() => void start()}
+                    disabled={busy}
+                    status={busy ? 'loading' : success === 'start' ? 'success' : 'idle'}
+                  >
+                    {busy || success === 'start' ? null : <Play className="h-4 w-4" />} {t('timer.startBtn')}
                   </Button>
                 </div>
               </>
@@ -397,7 +407,12 @@ export default function TimerPage() {
                 <Field label={t('timer.manualNote')}>
                   <Input value={mNote} onChange={(e) => setMNote(e.target.value)} maxLength={2000} />
                 </Field>
-                <Button type="submit" variant="secondary" disabled={busy}>
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  disabled={busy}
+                  status={busy ? 'loading' : success === 'manual' ? 'success' : 'idle'}
+                >
                   {t('timer.logManual')}
                 </Button>
               </div>
@@ -453,8 +468,12 @@ export default function TimerPage() {
             <Button variant="ghost" onClick={() => setFinishOpen(false)}>
               {t('common.cancel')}
             </Button>
-            <Button onClick={() => void finish()} disabled={busy}>
-              {busy ? t('common.working') : t('timer.confirmFinish')}
+            <Button
+              onClick={() => void finish()}
+              disabled={busy}
+              status={busy ? 'loading' : success === 'finish' ? 'success' : 'idle'}
+            >
+              {t('timer.confirmFinish')}
             </Button>
           </div>
         </div>
