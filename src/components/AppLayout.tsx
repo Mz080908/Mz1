@@ -25,6 +25,7 @@ import { errorMessage, useI18n, type TKey } from '../lib/i18n';
 import { errorCode, supabase } from '../lib/supabase';
 import { dayEndUtc, todayKey } from '../lib/date';
 import { cx, useToast } from './ui';
+import { TRANSITION } from '../lib/motion';
 
 interface NavItem {
   to: string;
@@ -158,7 +159,7 @@ export function AppLayout() {
             onClick={onNavigate}
             className={({ isActive }) =>
               cx(
-                'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors',
+                'flex items-center gap-2.5 rounded-full px-3.5 py-2 text-sm transition-[background-color,color,box-shadow] duration-[var(--motion-fast)] ease-[var(--motion-ease)]',
                 isActive
                   ? 'lens text-ink'
                   : 'text-soft hover:bg-surface/50 hover:text-ink',
@@ -185,14 +186,14 @@ export function AppLayout() {
         )}
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs font-medium text-ink">{profile?.display_name || email}</p>
-          <p className="truncate text-[11px] text-soft">{profile?.role === 'admin' ? t('admin.adminRole') : t('admin.userRole')}</p>
+          <p className="truncate text-xs text-soft">{profile?.role === 'admin' ? t('admin.adminRole') : t('admin.userRole')}</p>
         </div>
       </div>
       <div className="flex items-center gap-1.5">
         <button
           type="button"
           onClick={() => void toggleLanguage()}
-          className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-surface/50 text-xs text-soft hover:text-ink"
+          className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full bg-surface/50 text-xs text-soft transition-colors duration-[var(--motion-fast)] hover:bg-surface hover:text-ink"
           title={t('settings.languageLabel')}
         >
           <Languages className="h-3.5 w-3.5" />
@@ -201,7 +202,7 @@ export function AppLayout() {
         <button
           type="button"
           onClick={() => void toggleTheme()}
-          className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-surface/50 text-xs text-soft hover:text-ink"
+          className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full bg-surface/50 text-xs text-soft transition-colors duration-[var(--motion-fast)] hover:bg-surface hover:text-ink"
           title={t('settings.themeLabel')}
         >
           {settings?.theme === 'light' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
@@ -210,7 +211,7 @@ export function AppLayout() {
         <button
           type="button"
           onClick={() => void handleSignOut()}
-          className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface/50 text-soft hover:bg-danger/20 hover:text-danger"
+          className="flex h-8 w-8 items-center justify-center rounded-full bg-surface/50 text-soft transition-colors duration-[var(--motion-fast)] hover:bg-danger/20 hover:text-danger"
           title={t('nav.logout')}
           aria-label={t('nav.logout')}
         >
@@ -222,7 +223,7 @@ export function AppLayout() {
 
   const brand = (
     <div className="flex items-center gap-2.5 px-4 pb-3 pt-4">
-      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-surface ring-1 ring-soft/30">
+      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-surface ring-1 ring-soft/30">
         <svg viewBox="0 0 32 32" className="h-6 w-6" aria-hidden="true">
           <path
             d="M7 23V9l9 10 9-10v14"
@@ -236,14 +237,14 @@ export function AppLayout() {
       </span>
       <div className="leading-tight">
         <p className="text-sm font-semibold text-ink">MZ Planner</p>
-        <p className="text-[11px] text-soft">{t('misc.appTagline')}</p>
+        <p className="text-xs text-soft">{t('misc.appTagline')}</p>
       </div>
     </div>
   );
 
   return (
     <div className="min-h-screen bg-base text-ink">
-      <aside className="fixed inset-y-0 start-0 z-30 hidden w-60 flex-col border-e border-surface/50 bg-panel lg:flex">
+      <aside className="glass fixed inset-y-0 start-0 z-30 hidden w-60 flex-col border-e border-surface/50 lg:flex">
         {brand}
         {navList()}
         {footer}
@@ -253,7 +254,7 @@ export function AppLayout() {
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
-          className="rounded-lg p-2 text-soft hover:bg-surface/50 hover:text-ink"
+          className="rounded-full p-2 text-soft transition-colors duration-[var(--motion-fast)] hover:bg-surface/50 hover:text-ink"
           aria-label={t('nav.menu')}
         >
           <Menu className="h-5 w-5" />
@@ -262,7 +263,7 @@ export function AppLayout() {
         <button
           type="button"
           onClick={() => void toggleLanguage()}
-          className="flex h-9 items-center gap-1.5 rounded-lg px-2 text-xs text-soft hover:bg-surface/50 hover:text-ink"
+          className="flex h-9 items-center gap-1.5 rounded-full px-2.5 text-xs text-soft transition-colors duration-[var(--motion-fast)] hover:bg-surface/50 hover:text-ink"
         >
           <Languages className="h-4 w-4" />
           {lang === 'fa' ? 'EN' : 'FA'}
@@ -276,15 +277,15 @@ export function AppLayout() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
+            transition={TRANSITION.fast}
             onClick={() => setDrawerOpen(false)}
           >
             <motion.div
-              className="flex h-full w-72 max-w-[85vw] flex-col border-e border-surface/60 bg-panel"
+              className="glass float flex h-full w-72 max-w-[85vw] flex-col rounded-e-float"
               initial={{ x: dir === 'rtl' ? 48 : -48 }}
               animate={{ x: 0 }}
               exit={{ x: dir === 'rtl' ? 48 : -48 }}
-              transition={{ duration: 0.18 }}
+              transition={TRANSITION.normal}
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between pe-3">
@@ -292,7 +293,7 @@ export function AppLayout() {
                 <button
                   type="button"
                   onClick={() => setDrawerOpen(false)}
-                  className="rounded-lg p-1.5 text-soft hover:bg-surface/60 hover:text-ink"
+                  className="rounded-full p-1.5 text-soft hover:bg-surface/60 hover:text-ink"
                   aria-label={t('common.close')}
                 >
                   <X className="h-4 w-4" />
