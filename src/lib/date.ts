@@ -168,9 +168,10 @@ export function formatMinutes(totalSecondsOrMinutes: number, lang: Language, uni
   const h = Math.floor(rounded / 60);
   const m = rounded % 60;
   if (lang === 'fa') {
-    if (h && m) return `${h} ساعت و ${m} دقیقه`;
-    if (h) return `${h} ساعت`;
-    return `${m} دقیقه`;
+    const fa = (value: number) => new Intl.NumberFormat('fa-IR').format(value);
+    if (h && m) return `${fa(h)} ساعت و ${fa(m)} دقیقه`;
+    if (h) return `${fa(h)} ساعت`;
+    return `${fa(m)} دقیقه`;
   }
   if (h && m) return `${h}h ${m}m`;
   if (h) return `${h}h`;
