@@ -1,6 +1,7 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { CheckCircle2, Circle, ClipboardCheck, RefreshCw, Timer as TimerIcon } from 'lucide-react';
+import { CheckCircle2, ClipboardCheck, Plus, RefreshCw, Timer as TimerIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { fetchAllRows, useLoad } from '../lib/data';
 import { supabase, errorCode } from '../lib/supabase';
@@ -28,7 +29,23 @@ import {
   tasksDoneBetween,
 } from '../lib/stats';
 import type { Exam, Goal, Review, StudySession, Task } from '../lib/types';
-import { Badge, Button, Card, EmptyState, ErrorBox, PageHeader, Progress, Spinner, useToast } from '../components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  ChartTooltip,
+  CountUp,
+  EmptyState,
+  ErrorBox,
+  LoadingSkeleton,
+  PageHeader,
+  Progress,
+  ProgressRing,
+  Spinner,
+  TaskCheck,
+  useToast,
+  type ChartTooltipItem,
+} from '../components/ui';
 
 interface DashboardData {
   sessions: StudySession[];
@@ -103,11 +120,7 @@ export default function DashboardPage() {
   const { data, loading, error, reload } = useLoad(() => loadDashboard(uid), [uid]);
 
   if (loading && !data) {
-    return (
-      <div className="flex items-center gap-2 py-16 text-sm text-soft">
-        <Spinner /> {t('common.loading')}
-      </div>
-    );
+    return <LoadingSkeleton variant="dashboard" />;
   }
   if (error) {
     return <ErrorBox message={t('common.error')} onRetry={reload} retryLabel={t('common.retry')} />;
@@ -202,26 +215,26 @@ export default function DashboardPage() {
     });
   };
 
-  const kpis = [
+  const kpis: { label: string; value: ReactNode; hint: string; ring?: number }[] = [
     {
       label: t('dash.studyToday'),
-      value: formatMinutes(todayMinutes, lang),
-      extra: <Progress value={targetPercent} className="mt-2" />,
+      value: <CountUp value={todayMinutes} format={(n) => formatMinutes(n, lang)} />,
+      ring: targetPercent,
       hint: t('dash.dailyTarget', { target: formatMinutes(dailyTarget, lang) }),
     },
     {
       label: t('dash.completedTasks'),
-      value: formatNumber(completedToday, lang),
+      value: <CountUp value={completedToday} format={(n) => formatNumber(n, lang)} />,
       hint: t('dash.weeklyMinutes', { minutes: formatMinutes(weekMinutes, lang) }),
     },
     {
       label: t('dash.remainingTasks'),
-      value: formatNumber(remainingToday, lang),
+      value: <CountUp value={remainingToday} format={(n) => formatNumber(n, lang)} />,
       hint: `${t('planner.summaryCompleted')}: ${formatNumber(todaysTasks.filter((x) => x.status === 'done').length, lang)} / ${formatNumber(todaysTasks.length, lang)}`,
     },
     {
       label: t('reports.consistency'),
-      value: `${formatNumber(activeDays, lang)} / 7`,
+      value: <CountUp value={activeDays} format={(n) => `${formatNumber(n, lang)} / 7`} />,
       hint: t('dash.streak', { count: activeDays, total: 7 }),
     },
   ];
@@ -259,8 +272,16 @@ export default function DashboardPage() {
             <p className="tnum mt-2 text-2xl font-semibold leading-none tracking-tight text-ink sm:text-[2rem]">
               {kpi.value}
             </p>
-            {kpi.extra}
-            <p className="mt-2 text-xs text-soft">{kpi.hint}</p>
+            {kpi.ring !== undefined ? (
+              <div className="mt-3 flex items-center gap-2.5">
+                <ProgressRing value={kpi.ring} size={44} stroke={5}>
+                  <span className="tnum text-xs font-semibold text-ink">{formatNumber(kpi.ring, lang)}%</span>
+                </ProgressRing>
+                <p className="min-w-0 text-xs leading-snug text-soft">{kpi.hint}</p>
+              </div>
+            ) : (
+              <p className="mt-2 text-xs text-soft">{kpi.hint}</p>
+            )}
           </Card>
         ))}
       </div>
@@ -275,21 +296,34 @@ export default function DashboardPage() {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={series} margin={{ top: 6, right: 6, left: -18, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="var(--c-chart-grid)" strokeOpacity={0.5} />
-                <XAxis dataKey="label" tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }} axisLine={false} tickLine={false} />
+                <XAxis
+                  dataKey="label"
+                  reversed={lang === 'fa'}
+                  tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
                 <YAxis tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }} axisLine={false} tickLine={false} width={42} />
                 <Tooltip
                   cursor={{ fill: 'var(--c-chart-cursor)', fillOpacity: 0.35 }}
-                  contentStyle={{
-                    background: 'var(--c-chart-tooltip-bg)',
-                    border: '1px solid var(--c-chart-tooltip-border)',
-                    borderRadius: 12,
-                    fontSize: 12,
-                    color: 'var(--c-chart-text)',
-                  }}
-                  labelStyle={{ color: 'var(--c-chart-axis)' }}
-                  formatter={(value) => [formatMinutes(Number(value), lang), t('dash.studyToday')]}
+                  content={(props) => (
+                    <ChartTooltip
+                      active={props.active}
+                      payload={props.payload as unknown as ChartTooltipItem[]}
+                      label={props.label as string | number | undefined}
+                      labelFormatter={(label) => label ?? ''}
+                      valueFormatter={(value) => [formatMinutes(Number(value), lang), t('dash.studyToday')]}
+                    />
+                  )}
                 />
-                <Bar dataKey="minutes" fill="var(--c-chart-bar)" radius={[4, 4, 0, 0]} maxBarSize={34} />
+                <Bar
+                  dataKey="minutes"
+                  fill="var(--c-chart-bar)"
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={34}
+                  animationDuration={450}
+                  animationEasing="ease-out"
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -303,19 +337,26 @@ export default function DashboardPage() {
             </Link>
           </div>
           {todaysTasks.length === 0 ? (
-            <EmptyState title={t('dash.noTasksToday')} />
+            <EmptyState
+              title={t('dash.noTasksToday')}
+              action={
+                <Link to="/planner">
+                  <Button size="sm" variant="secondary">
+                    <Plus className="h-3.5 w-3.5" /> {t('planner.addTask')}
+                  </Button>
+                </Link>
+              }
+            />
           ) : (
             <ul className="space-y-1.5">
               {todaysTasks.slice(0, 6).map((task) => (
-                <li key={task.id} className="flex items-start gap-2 rounded-lg px-1.5 py-1.5 hover:bg-surface/30">
-                  <button
-                    type="button"
-                    onClick={() => void toggleTask(task)}
-                    className="mt-0.5 text-soft hover:text-good"
-                    aria-label={task.status === 'done' ? t('planner.undoneToast') : t('planner.completeLabel')}
-                  >
-                    {task.status === 'done' ? <CheckCircle2 className="h-4 w-4 text-good" /> : <Circle className="h-4 w-4" />}
-                  </button>
+                <li key={task.id} className="flex items-start gap-2 rounded-2xl px-1.5 py-1.5 transition-colors duration-[var(--motion-fast)] hover:bg-surface/30">
+                  <TaskCheck
+                    done={task.status === 'done'}
+                    onToggle={() => void toggleTask(task)}
+                    label={task.status === 'done' ? t('planner.undoneToast') : t('planner.completeLabel')}
+                    className="-ms-1 mt-0.5"
+                  />
                   <span className={task.status === 'done' ? 'text-sm text-soft line-through' : 'text-sm text-ink'}>
                     {task.title}
                   </span>
@@ -335,7 +376,16 @@ export default function DashboardPage() {
             </Link>
           </div>
           {data.goals.length === 0 ? (
-            <EmptyState title={t('dash.noGoals')} />
+            <EmptyState
+              title={t('dash.noGoals')}
+              action={
+                <Link to="/goals">
+                  <Button size="sm" variant="secondary">
+                    <Plus className="h-3.5 w-3.5" /> {t('goals.addGoal')}
+                  </Button>
+                </Link>
+              }
+            />
           ) : (
             <ul className="space-y-3">
               {data.goals.map((goal) => {
@@ -364,7 +414,7 @@ export default function DashboardPage() {
           <h2 className="mb-3 text-sm font-semibold">{t('dash.reviewsDue')}</h2>
           <div className="tnum flex items-center gap-2 text-2xl font-semibold leading-none sm:text-[2rem]">
             <RefreshCw className="h-5 w-5 text-soft" />
-            {formatNumber(dueNow.length, lang)}
+            <CountUp value={dueNow.length} format={(n) => formatNumber(n, lang)} />
             {overdue > 0 ? <Badge tone="danger">{t('reviews.overdueLabel')}: {formatNumber(overdue, lang)}</Badge> : null}
           </div>
           <p className="mt-1 text-xs text-soft">{t('dash.dueCount', { count: formatNumber(dueNow.length, lang) })}</p>
@@ -395,7 +445,16 @@ export default function DashboardPage() {
               </Link>
             </div>
           ) : (
-            <EmptyState title={t('dash.noExams')} />
+            <EmptyState
+              title={t('dash.noExams')}
+              action={
+                <Link to="/exams">
+                  <Button size="sm" variant="secondary">
+                    <Plus className="h-3.5 w-3.5" /> {t('exams.addExam')}
+                  </Button>
+                </Link>
+              }
+            />
           )}
         </Card>
       </div>
