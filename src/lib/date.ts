@@ -75,10 +75,40 @@ export function startOfWeek(dateKey: string, lang: Language): string {
   return addDays(dateKey, -diff);
 }
 
-export function endOfMonth(dateKey: string): string {
-  const [y, m] = dateKey.split('-').map(Number);
-  const dt = new Date(Date.UTC(y, m, 0));
+function keyFromUtc(dt: Date): string {
   return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+}
+
+const jalaliMonthFormat = new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn', {
+  timeZone: 'UTC',
+  year: 'numeric',
+  month: 'numeric',
+});
+
+/** Jalali year + month of a calendar date key (noon UTC avoids timezone drift). */
+function jalaliYearMonth(dateKey: string): string {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const parts = jalaliMonthFormat.formatToParts(new Date(Date.UTC(y, m - 1, d, 12)));
+  const year = parts.find((part) => part.type === 'year')?.value ?? '';
+  const month = parts.find((part) => part.type === 'month')?.value ?? '';
+  return `${year}-${month}`;
+}
+
+/** First and last calendar date key of the month that contains dateKey, in the chosen calendar. */
+export function monthBounds(dateKey: string, calendar: CalendarType): { start: string; end: string } {
+  if (calendar === 'gregorian') {
+    const [y, m] = dateKey.split('-').map(Number);
+    return {
+      start: keyFromUtc(new Date(Date.UTC(y, m - 1, 1))),
+      end: keyFromUtc(new Date(Date.UTC(y, m, 0))),
+    };
+  }
+  const target = jalaliYearMonth(dateKey);
+  let start = dateKey;
+  while (jalaliYearMonth(addDays(start, -1)) === target) start = addDays(start, -1);
+  let end = dateKey;
+  while (jalaliYearMonth(addDays(end, 1)) === target) end = addDays(end, 1);
+  return { start, end };
 }
 
 interface FormatOpts {

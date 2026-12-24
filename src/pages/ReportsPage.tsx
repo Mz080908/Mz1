@@ -22,6 +22,7 @@ import {
   formatMinutes,
   formatNumber,
   formatWeekday,
+  monthBounds,
   startOfWeek,
   todayKey,
 } from '../lib/date';
@@ -99,7 +100,7 @@ export default function ReportsPage() {
   let startKey = today;
   const endKey = today;
   if (period === 'week') startKey = startOfWeek(today, lang);
-  if (period === 'month') startKey = `${today.slice(0, 8)}01`;
+  if (period === 'month') startKey = monthBounds(today, calendar).start;
   if (period === 'all') {
     const candidates: string[] = [];
     for (const session of sessions) candidates.push(dateKeyInTz(new Date(session.started_at), tz));

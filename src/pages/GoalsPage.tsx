@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { fetchTaxonomy, flattenTopics, useLoad, type Taxonomy } from '../lib/data';
 import { errorCode, supabase } from '../lib/supabase';
 import { errorMessage, useI18n, type TKey } from '../lib/i18n';
-import { addDays, endOfMonth, formatDateKey, formatNumber, startOfWeek, todayKey } from '../lib/date';
+import { addDays, formatDateKey, formatNumber, monthBounds, startOfWeek, todayKey } from '../lib/date';
 import { goalProgress, metricUnitKey } from '../lib/stats';
 import type { Goal, GoalMetric, GoalScope, StudySession, Task } from '../lib/types';
 import {
@@ -123,7 +123,10 @@ export default function GoalsPage() {
       const start = startOfWeek(today, lang);
       return { startDate: start, endDate: addDays(start, 6) };
     }
-    if (scope === 'monthly') return { startDate: today, endDate: endOfMonth(today) };
+    if (scope === 'monthly') {
+      const bounds = monthBounds(today, calendar);
+      return { startDate: bounds.start, endDate: bounds.end };
+    }
     return { startDate: today, endDate: '' };
   };
 

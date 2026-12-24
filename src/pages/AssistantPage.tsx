@@ -12,6 +12,7 @@ import {
   formatDateKey,
   formatMinutes,
   formatNumber,
+  monthBounds,
   todayKey,
 } from '../lib/date';
 import {
@@ -122,7 +123,7 @@ export default function AssistantPage() {
           : t('assistant.insTargetMissed', { met: metDays, days: 7 }),
     });
 
-    const monthStartKey = `${today.slice(0, 8)}01`;
+    const monthStartKey = monthBounds(today, calendar).start;
     const monthSessions = sessionsBetween(completedSessions, dayStartUtc(monthStartKey, tz), sevenEnd);
     const totals = subjectTotals(monthSessions, data.tax.subjects);
     const totalSeconds = totals.reduce((sum, row) => sum + row.seconds, 0);
@@ -200,7 +201,7 @@ export default function AssistantPage() {
     void sevenSessions;
     void sumMinutes;
     return list;
-  }, [data, today, tz, preferences, t, lang]);
+  }, [data, today, tz, calendar, preferences, t, lang]);
 
   if (loading && !data) {
     return (
