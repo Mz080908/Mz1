@@ -11,6 +11,11 @@
   --c-ink: #dce3ef;
   --c-danger: #e07a7a;
   --c-good: #7fc4a6;
+  --c-primary: #536684;
+  --c-primary-ink: #dce3ef;
+  --c-primary-hover: #98a9c4;
+  --c-primary-hover-ink: #111522;
+  color-scheme: dark;
 }
 
 :root[data-theme='light'] {
@@ -22,6 +27,11 @@
   --c-ink: #141a2a;
   --c-danger: #b34747;
   --c-good: #2f7a5e;
+  --c-primary: #4a5d7d;
+  --c-primary-ink: #f7faff;
+  --c-primary-hover: #35445c;
+  --c-primary-hover-ink: #ffffff;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -33,6 +43,10 @@
   --color-ink: var(--c-ink);
   --color-danger: var(--c-danger);
   --color-good: var(--c-good);
+  --color-primary: var(--c-primary);
+  --color-primary-ink: var(--c-primary-ink);
+  --color-primary-hover: var(--c-primary-hover);
+  --color-primary-hover-ink: var(--c-primary-hover-ink);
   --font-sans: 'Inter Variable', 'Vazirmatn Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -86,8 +100,16 @@ textarea {
 input[type='date']::-webkit-calendar-picker-indicator,
 input[type='time']::-webkit-calendar-picker-indicator,
 input[type='datetime-local']::-webkit-calendar-picker-indicator {
-  filter: invert(0.75);
+  filter: invert(1);
+  opacity: 0.85;
   cursor: pointer;
+}
+
+:root[data-theme='light'] input[type='date']::-webkit-calendar-picker-indicator,
+:root[data-theme='light'] input[type='time']::-webkit-calendar-picker-indicator,
+:root[data-theme='light'] input[type='datetime-local']::-webkit-calendar-picker-indicator {
+  filter: none;
+  opacity: 0.75;
 }
 
 @media (prefers-reduced-motion: reduce) {

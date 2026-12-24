@@ -23,7 +23,7 @@ type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type ButtonSize = 'sm' | 'md';
 
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: 'bg-steel text-[#DCE3EF] hover:bg-soft hover:text-[#111522]',
+  primary: 'bg-primary text-primary-ink hover:bg-primary-hover hover:text-primary-hover-ink',
   secondary: 'bg-surface/80 text-ink hover:bg-surface',
   ghost: 'text-soft hover:bg-surface/60 hover:text-ink',
   danger: 'bg-danger/15 text-danger hover:bg-danger/25',
