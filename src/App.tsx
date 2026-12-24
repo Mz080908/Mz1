@@ -21,7 +21,7 @@ const AdminPage = lazy(() => import('./pages/AdminPage'));
 
 function FullScreenLoader({ label }: { label: string }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-base text-soft">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-canvas text-soft">
       <Spinner className="h-6 w-6" />
       <p className="text-sm">{label}</p>
     </div>
@@ -38,7 +38,7 @@ function FullScreenMessage({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-base px-4">
+    <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
       <div className="w-full max-w-md rounded-2xl border border-surface/60 bg-panel p-6 text-center">
         <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-surface">
           <svg viewBox="0 0 32 32" className="h-8 w-8" aria-hidden="true">
@@ -58,11 +58,11 @@ function SetupScreen() {
   return (
     <FullScreenMessage title={t('misc.setupTitle')} description={t('misc.setupDesc')}>
       <div className="space-y-2 text-start">
-        <div className="rounded-lg border border-surface/70 bg-base/50 px-3 py-2">
+        <div className="rounded-lg border border-surface/70 bg-canvas/50 px-3 py-2">
           <p className="font-mono text-xs text-ink">{t('misc.setupUrl')}</p>
           <p className="font-mono text-xs text-soft">https://hgjxoddilqexkongmkjj.supabase.co</p>
         </div>
-        <div className="rounded-lg border border-surface/70 bg-base/50 px-3 py-2">
+        <div className="rounded-lg border border-surface/70 bg-canvas/50 px-3 py-2">
           <p className="font-mono text-xs text-ink">{t('misc.setupKey')}</p>
           <p className="text-xs text-soft">{t('misc.setupNote')}</p>
         </div>

@@ -354,7 +354,7 @@ export default function SettingsPage() {
               <Bell className="h-4 w-4" /> {t('settings.notificationsLabel')}
             </h2>
             <p className="mb-3 text-xs text-soft">{t('settings.notificationsDesc')}</p>
-            <label className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-surface/60 bg-base/30 px-3 py-2">
+            <label className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-surface/60 bg-canvas/30 px-3 py-2">
               <span className="text-xs text-soft">{t('settings.notificationsLabel')}</span>
               <input
                 type="checkbox"

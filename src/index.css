@@ -107,7 +107,7 @@
 }
 
 @theme inline {
-  --color-base: var(--c-base);
+  --color-canvas: var(--c-base);
   --color-panel: var(--c-panel);
   --color-surface: var(--c-surface);
   --color-steel: var(--c-steel);

@@ -136,7 +136,7 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center bg-base px-4 py-10">
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-10">
       <div
         className="pointer-events-none absolute inset-x-0 top-0 h-64 opacity-60"
         style={{
@@ -165,7 +165,7 @@ export default function AuthPage() {
           <p className="mt-1 text-sm text-soft">{t('auth.loginIntro')}</p>
         </div>
 
-        <div className="rounded-2xl border border-surface/60 bg-panel p-5 shadow-2xl sm:p-6">
+        <div className="card rounded-float p-5 sm:p-6">
           {loading ? (
             <div className="flex items-center justify-center gap-2 py-8 text-sm text-soft">
               <Spinner />
