@@ -368,7 +368,7 @@ export default function ExamsPage() {
           <h2 className="mb-2 text-sm font-semibold">{t('exams.scoreTrend')}</h2>
           <div className="h-40 w-full" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={trend} margin={{ top: 6, right: 12, left: -18, bottom: 0 }}>
+              <LineChart data={trend} margin={{ top: 6, right: 12, left: 0, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="var(--c-chart-grid)" strokeOpacity={0.5} />
                 <XAxis
                   dataKey="title"
@@ -472,19 +472,19 @@ export default function ExamsPage() {
               </div>
 
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-lg bg-base/40 p-3">
+                <div className="rounded-lg bg-canvas/40 p-3">
                   <p className="text-xs text-soft">{t('exams.scorePercent')}</p>
                   <p className="mt-0.5 text-lg font-semibold">{score != null ? `${formatNumber(score, lang)}%` : '—'}</p>
                 </div>
-                <div className="rounded-lg bg-base/40 p-3">
+                <div className="rounded-lg bg-canvas/40 p-3">
                   <p className="text-xs text-soft">{t('exams.accuracy')}</p>
                   <p className="mt-0.5 text-lg font-semibold">{accuracy != null ? `${formatNumber(accuracy, lang)}%` : '—'}</p>
                 </div>
-                <div className="rounded-lg bg-base/40 p-3">
+                <div className="rounded-lg bg-canvas/40 p-3">
                   <p className="text-xs text-soft">{t('exams.totalQuestions')}</p>
                   <p className="mt-0.5 text-lg font-semibold">{formatNumber(selected.total_questions, lang)}</p>
                 </div>
-                <div className="rounded-lg bg-base/40 p-3">
+                <div className="rounded-lg bg-canvas/40 p-3">
                   <p className="text-xs text-soft">
                     {t('exams.correct')} / {t('exams.incorrect')} / {t('exams.unanswered')}
                   </p>
@@ -540,7 +540,7 @@ export default function ExamsPage() {
                     const answered = row.correct + row.incorrect;
                     const pct = answered > 0 ? Math.round((row.correct / answered) * 100) : 0;
                     return (
-                      <li key={row.id} className="rounded-lg bg-base/30 px-3 py-2">
+                      <li key={row.id} className="rounded-lg bg-canvas/30 px-3 py-2">
                         <div className="flex items-center justify-between gap-2">
                           <span className="truncate text-sm text-ink">{topicName(row.topic_id) ?? t('common.none')}</span>
                           <span className="flex shrink-0 items-center gap-2 text-xs text-soft">

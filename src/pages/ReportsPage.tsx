@@ -239,7 +239,7 @@ export default function ReportsPage() {
               <h2 className="mb-2 text-sm font-semibold">{t('reports.studyTrend')}</h2>
               <div className="h-56 w-full" dir="ltr">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={chartSeries} margin={{ top: 6, right: 8, left: -18, bottom: 0 }}>
+                  <AreaChart data={chartSeries} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
                     <CartesianGrid vertical={false} stroke="var(--c-chart-grid)" strokeOpacity={0.5} />
                     <XAxis
                       dataKey="label"
@@ -326,7 +326,7 @@ export default function ReportsPage() {
             ) : (
               <div className="h-52 w-full" dir="ltr">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={examTrendData} margin={{ top: 6, right: 12, left: -18, bottom: 0 }}>
+                  <LineChart data={examTrendData} margin={{ top: 6, right: 12, left: 0, bottom: 0 }}>
                     <CartesianGrid vertical={false} stroke="var(--c-chart-grid)" strokeOpacity={0.5} />
                     <XAxis
                       dataKey="label"

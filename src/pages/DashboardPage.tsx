@@ -294,7 +294,7 @@ export default function DashboardPage() {
           </div>
           <div className="h-44 w-full" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={series} margin={{ top: 6, right: 6, left: -18, bottom: 0 }}>
+              <BarChart data={series} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="var(--c-chart-grid)" strokeOpacity={0.5} />
                 <XAxis
                   dataKey="label"
