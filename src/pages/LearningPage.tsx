@@ -4,10 +4,19 @@ import { useAuth } from '../context/AuthContext';
 import { compareSort, fetchTaxonomy, flattenTopics, useLoad, type Taxonomy } from '../lib/data';
 import { supabase, errorCode } from '../lib/supabase';
 import { errorMessage, useI18n } from '../lib/i18n';
+import { subjectAccentById } from '../lib/accents';
 import type { LearningPath, Subject, Topic } from '../lib/types';
 import { Badge, Button, Card, EmptyState, ErrorBox, LoadingSkeleton, Field, Input, Modal, PageHeader, Select, Textarea, cx, useToast } from '../components/ui';
 
-const SWATCHES = ['#98A9C4', '#536684', '#7FC4A6', '#D9B26F', '#E08D7A', '#8FA0E0', '#B39DDB'];
+const SWATCHES = [
+  'var(--c-chart-1)',
+  'var(--c-chart-2)',
+  'var(--c-chart-3)',
+  'var(--c-chart-4)',
+  'var(--c-chart-5)',
+  'var(--c-chart-6)',
+  'var(--c-chart-7)',
+];
 
 type Editor =
   | { kind: 'path'; id?: string; name: string; description: string; color: string }
@@ -370,7 +379,7 @@ export default function LearningPage() {
               <ul className="space-y-1">
                 {tax.paths.map((path) => (
                   <li key={path.id} className="group flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-surface/30">
-                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: path.color ?? '#536684' }} />
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: path.color ?? 'var(--c-chart-1)' }} />
                     <span className="min-w-0 flex-1 truncate text-sm" title={path.description ?? ''}>
                       {path.name}
                     </span>
@@ -446,7 +455,7 @@ export default function LearningPage() {
                                 selectedSubject?.id === subject.id ? 'lens text-ink' : 'text-soft hover:text-ink',
                               )}
                             >
-                              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: subject.color ?? '#536684' }} />
+                              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: subjectAccentById(tax.subjects, subject.id) }} />
                               <span className="truncate">{subject.name}</span>
                               <span className="ms-auto text-xs text-soft">
                                 {tax.topics.filter((topic) => topic.subject_id === subject.id).length}
@@ -488,7 +497,7 @@ export default function LearningPage() {
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-surface/50 pb-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="h-3 w-3 rounded-full" style={{ backgroundColor: selectedSubject.color ?? '#536684' }} />
+                    <span className="h-3 w-3 rounded-full" style={{ backgroundColor: subjectAccentById(tax.subjects, selectedSubject.id) }} />
                     <h2 className="truncate text-base font-semibold">{selectedSubject.name}</h2>
                   </div>
                   <p className="mt-0.5 text-xs text-soft">

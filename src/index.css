@@ -3,105 +3,129 @@
 @import '@fontsource-variable/vazirmatn';
 
 :root {
-  --c-base: #111522;
-  --c-panel: #1e263b;
-  --c-surface: #303d59;
-  --c-steel: #536684;
+  --c-base: #060a17;
+  --c-panel: #121b34;
+  --c-surface: #1c2a4d;
+  --c-steel: #3a4d77;
   --c-soft: #98a9c4;
-  --c-ink: #dce3ef;
-  --c-danger: #e07a7a;
-  --c-good: #7fc4a6;
-  --c-primary: #536684;
-  --c-primary-ink: #dce3ef;
-  --c-primary-hover: #98a9c4;
-  --c-primary-hover-ink: #111522;
-  --c-chart-grid: #303d59;
+  --c-ink: #eaf0fc;
+  --c-danger: #ff8f8f;
+  --c-good: #56e0b8;
+
+  /* Accents */
+  --c-blue: #6ea8ff;
+  --c-violet: #a58bff;
+  --c-mint: #56e0b8;
+  --c-amber: #ffc56b;
+
+  --c-primary: #7fb0ff;
+  --c-primary-from: #d9e8ff;
+  --c-primary-to: #7fb0ff;
+  --c-primary-ink: #081026;
+  --c-primary-hover: #a8c9ff;
+  --c-primary-hover-ink: #081026;
+  --c-chart-grid: #1c2a4d;
   --c-chart-axis: #98a9c4;
-  --c-chart-bar: #98a9c4;
-  --c-chart-line: #98a9c4;
-  --c-chart-area: #536684;
-  --c-chart-cursor: #303d59;
-  --c-chart-tooltip-bg: #1e263b;
-  --c-chart-tooltip-border: #303d59;
-  --c-chart-text: #dce3ef;
-  --c-chart-1: #98a9c4;
-  --c-chart-2: #536684;
-  --c-chart-3: #7fc4a6;
-  --c-chart-4: #d9b26f;
-  --c-chart-5: #e08d7a;
-  --c-chart-6: #8fa0e0;
-  --c-chart-7: #b39ddb;
+  --c-chart-bar: #6ea8ff;
+  --c-chart-line: #6ea8ff;
+  --c-chart-area: #3a5c9c;
+  --c-chart-cursor: #1c2a4d;
+  --c-chart-tooltip-bg: #121b34;
+  --c-chart-tooltip-border: #1c2a4d;
+  --c-chart-text: #eaf0fc;
+  --c-chart-1: #6ea8ff;
+  --c-chart-2: #a58bff;
+  --c-chart-3: #56e0b8;
+  --c-chart-4: #ffc56b;
+  --c-chart-5: #ff8f8f;
+  --c-chart-6: #7fd4ff;
+  --c-chart-7: #d7a8ff;
 
   /* Depth: page < card < floating */
-  --c-card-from: #242d46;
-  --c-card-to: #1a2236;
-  --c-rim: rgba(220, 227, 239, 0.12);
-  --c-rim-strong: rgba(220, 227, 239, 0.2);
-  --c-hairline: rgba(48, 61, 89, 0.7);
-  --c-float-bg: rgba(30, 38, 59, 0.9);
-  --shadow-card: 0 12px 28px -20px rgba(2, 5, 12, 0.9);
-  --shadow-float: 0 28px 64px -28px rgba(2, 5, 12, 0.9), 0 4px 14px -8px rgba(2, 5, 12, 0.6);
-  --shadow-primary: 0 10px 24px -14px rgba(83, 102, 132, 0.9);
+  --c-card-from: #1c2a4d;
+  --c-card-to: #121b34;
+  --c-rim: rgba(190, 212, 255, 0.34);
+  --c-rim-strong: rgba(190, 212, 255, 0.5);
+  --c-hairline: rgba(152, 169, 196, 0.16);
+  --c-float-bg: rgba(30, 42, 76, 0.55);
+  --c-glass-blur: 20px;
+  --c-glass-saturate: 1.5;
+  --shadow-card: 0 18px 40px -26px rgba(2, 5, 12, 0.9);
+  --shadow-float: 0 32px 70px -30px rgba(2, 5, 12, 0.95), 0 4px 14px -8px rgba(2, 5, 12, 0.6);
+  --shadow-primary: 0 12px 28px -14px rgba(110, 168, 255, 0.65);
 
   /* Ambient light behind the page */
-  --c-ambient-1: rgba(83, 102, 132, 0.36);
-  --c-ambient-2: rgba(86, 120, 190, 0.2);
+  --c-ambient-1: rgba(110, 168, 255, 0.2);
+  --c-ambient-2: rgba(165, 139, 255, 0.12);
   --c-ambient-line: rgba(152, 169, 196, 0.14);
+  --c-glow-top: #0f1c3d;
 
   /* Motion tokens */
   --motion-fast: 150ms;
   --motion-normal: 250ms;
   --motion-slow: 450ms;
+  --motion-enter: 500ms;
   --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   color-scheme: dark;
 }
 
 :root[data-theme='light'] {
-  --c-base: #e9eef6;
+  --c-base: #e9eff9;
   --c-panel: #ffffff;
-  --c-surface: #d6deec;
-  --c-steel: #536684;
+  --c-surface: #dfe7f4;
+  --c-steel: #b7c5dc;
   --c-soft: #536684;
-  --c-ink: #141a2a;
+  --c-ink: #111a30;
   --c-danger: #b34747;
-  --c-good: #2f7a5e;
-  --c-primary: #4a5d7d;
-  --c-primary-ink: #f7faff;
-  --c-primary-hover: #35445c;
+  --c-good: #0d8a68;
+
+  /* Accents */
+  --c-blue: #2f6fe0;
+  --c-violet: #7450d8;
+  --c-mint: #0d8a68;
+  --c-amber: #9a6200;
+
+  --c-primary: #2a63cc;
+  --c-primary-from: #4285f0;
+  --c-primary-to: #2a63cc;
+  --c-primary-ink: #ffffff;
+  --c-primary-hover: #356fd8;
   --c-primary-hover-ink: #ffffff;
-  --c-chart-grid: #c4cede;
+  --c-chart-grid: #d3ddeb;
   --c-chart-axis: #536684;
-  --c-chart-bar: #536684;
-  --c-chart-line: #3f5373;
-  --c-chart-area: #98a9c4;
-  --c-chart-cursor: #d6deec;
+  --c-chart-bar: #2f6fe0;
+  --c-chart-line: #2f6fe0;
+  --c-chart-area: #b8d0f5;
+  --c-chart-cursor: #dfe7f4;
   --c-chart-tooltip-bg: #ffffff;
-  --c-chart-tooltip-border: #d6deec;
-  --c-chart-text: #141a2a;
-  --c-chart-1: #536684;
-  --c-chart-2: #7a8fb3;
-  --c-chart-3: #2f7a5e;
-  --c-chart-4: #a97a26;
+  --c-chart-tooltip-border: #dfe7f4;
+  --c-chart-text: #111a30;
+  --c-chart-1: #2f6fe0;
+  --c-chart-2: #7450d8;
+  --c-chart-3: #0d8a68;
+  --c-chart-4: #9a6200;
   --c-chart-5: #b34747;
-  --c-chart-6: #5468b8;
-  --c-chart-7: #7b5fa8;
+  --c-chart-6: #1a8fb8;
+  --c-chart-7: #9a4fb8;
 
   /* Depth: page < card < floating */
   --c-card-from: #ffffff;
-  --c-card-to: #f5f8fd;
-  --c-rim: rgba(255, 255, 255, 0.9);
-  --c-rim-strong: rgba(255, 255, 255, 0.95);
-  --c-hairline: rgba(83, 102, 132, 0.22);
-  --c-float-bg: rgba(255, 255, 255, 0.9);
-  --shadow-card: 0 14px 30px -22px rgba(20, 30, 50, 0.45);
-  --shadow-float: 0 28px 64px -28px rgba(20, 30, 50, 0.45), 0 4px 14px -8px rgba(20, 30, 50, 0.2);
-  --shadow-primary: 0 10px 24px -14px rgba(53, 68, 92, 0.65);
+  --c-card-to: #f5f8fe;
+  --c-rim: #ffffff;
+  --c-rim-strong: #ffffff;
+  --c-hairline: rgba(48, 61, 89, 0.13);
+  --c-float-bg: rgba(255, 255, 255, 0.62);
+  --shadow-card: 0 16px 34px -24px rgba(20, 30, 50, 0.4);
+  --shadow-float: 0 30px 66px -28px rgba(20, 30, 50, 0.4), 0 4px 14px -8px rgba(20, 30, 50, 0.16);
+  --shadow-primary: 0 12px 26px -14px rgba(47, 111, 224, 0.6);
 
   /* Ambient light behind the page */
-  --c-ambient-1: rgba(83, 102, 132, 0.16);
-  --c-ambient-2: rgba(86, 120, 190, 0.12);
-  --c-ambient-line: rgba(83, 102, 132, 0.12);
+  --c-ambient-1: rgba(248, 251, 255, 0.9);
+  --c-ambient-2: rgba(150, 180, 240, 0.22);
+  --c-ambient-line: rgba(83, 102, 132, 0.1);
+  --c-glow-top: #f8fbff;
 
   color-scheme: light;
 }
@@ -115,12 +139,17 @@
   --color-ink: var(--c-ink);
   --color-danger: var(--c-danger);
   --color-good: var(--c-good);
+  --color-blue: var(--c-blue);
+  --color-violet: var(--c-violet);
+  --color-mint: var(--c-mint);
+  --color-amber: var(--c-amber);
+  --color-hairline: var(--c-hairline);
   --color-primary: var(--c-primary);
   --color-primary-ink: var(--c-primary-ink);
   --color-primary-hover: var(--c-primary-hover);
   --color-primary-hover-ink: var(--c-primary-hover-ink);
   --font-sans: 'Inter Variable', 'Vazirmatn Variable', ui-sans-serif, system-ui, sans-serif;
-  --radius-card: 18px;
+  --radius-card: 20px;
   --radius-float: 20px;
 }
 
@@ -141,14 +170,15 @@ html[lang='en'] body {
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--c-base);
+  background-color: var(--c-base);
+  background-image: radial-gradient(60% 46% at 82% 0%, var(--c-glow-top) 0%, transparent 70%);
   color: var(--c-ink);
   font-size: 14px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Ambient light: two faint static blue arcs behind the page. */
+/* Ambient light: two large static arcs with a blue glow behind the page. */
 body::before,
 body::after {
   content: '';
@@ -188,12 +218,12 @@ body::after {
 }
 
 ::selection {
-  background: var(--c-steel);
-  color: #dce3ef;
+  background: var(--c-blue);
+  color: #081026;
 }
 
 :focus-visible {
-  outline: 2px solid var(--c-soft);
+  outline: 2px solid var(--c-blue);
   outline-offset: 2px;
 }
 
@@ -232,12 +262,12 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator {
 }
 
 @layer components {
-  /* Active nav pill and selected filter pill (solid, not glass). */
+  /* Active nav pill and selected filter pill. */
   .lens {
-    background: color-mix(in srgb, var(--c-steel) 24%, var(--c-panel));
+    background: color-mix(in srgb, var(--c-blue) 16%, var(--c-panel));
     box-shadow:
       inset 0 1px 0 0 var(--c-rim),
-      0 0 0 1px color-mix(in srgb, var(--c-soft) 28%, transparent);
+      0 0 0 1px color-mix(in srgb, var(--c-blue) 24%, transparent);
   }
 
   /* Card depth level: top-to-bottom gradient, 1px light rim, soft shadow. */
@@ -260,18 +290,24 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator {
 
   /* Glass is reserved for navigation, modal and toast. */
   .glass {
-    background: color-mix(in srgb, var(--c-panel) 74%, transparent);
-    backdrop-filter: blur(16px) saturate(125%);
-    -webkit-backdrop-filter: blur(16px) saturate(125%);
+    background: var(--c-float-bg);
+    backdrop-filter: blur(var(--c-glass-blur)) saturate(var(--c-glass-saturate));
+    -webkit-backdrop-filter: blur(var(--c-glass-blur)) saturate(var(--c-glass-saturate));
   }
 
   .btn-primary {
+    background-image: linear-gradient(180deg, var(--c-primary-from) 0%, var(--c-primary-to) 100%);
+    color: var(--c-primary-ink);
     box-shadow:
-      inset 0 1px 0 0 color-mix(in srgb, var(--c-ink) 22%, transparent),
+      inset 0 1px 0 0 color-mix(in srgb, #ffffff 45%, transparent),
       var(--shadow-primary);
   }
 
-  /* Soft light that follows the pointer on desktop hover. */
+  .btn-primary:hover {
+    background-image: linear-gradient(180deg, var(--c-primary-from) 0%, var(--c-primary-hover) 100%);
+  }
+
+  /* Soft light that follows the pointer on desktop hover. Drawn behind the label. */
   .btn-sheen::before {
     content: '';
     position: absolute;
@@ -280,7 +316,7 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator {
     border-radius: inherit;
     background: radial-gradient(
       120px circle at var(--mx, 50%) var(--my, 50%),
-      rgba(255, 255, 255, 0.3),
+      rgba(255, 255, 255, 0.38),
       transparent 65%
     );
     opacity: 0;
@@ -318,7 +354,7 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator {
     animation: shimmer 1.4s linear infinite;
   }
 
-  /* Thin light travelling around the running timer card. */
+  /* Thin light travelling around the running timer card (3s per turn, stops when paused). */
   .timer-flow::before {
     content: '';
     position: absolute;
@@ -330,16 +366,16 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator {
       from var(--flow-angle, 0deg),
       transparent 0deg,
       transparent 240deg,
-      color-mix(in srgb, var(--c-soft) 80%, transparent) 300deg,
-      var(--c-ink) 335deg,
-      color-mix(in srgb, var(--c-soft) 70%, transparent) 360deg
+      color-mix(in srgb, var(--c-blue) 80%, transparent) 300deg,
+      var(--c-mint) 335deg,
+      color-mix(in srgb, var(--c-blue) 70%, transparent) 360deg
     );
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     mask-composite: exclude;
     pointer-events: none;
-    animation: flow-spin 3.2s linear infinite;
+    animation: flow-spin 3s linear infinite;
   }
 }
 
@@ -355,6 +391,22 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator {
   }
 }
 
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+    opacity: 0.4;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.bar-grow {
+  transform-origin: bottom;
+  animation: bar-grow 560ms var(--motion-ease) both;
+}
+
 @keyframes flow-spin {
   to {
     --flow-angle: 360deg;
@@ -364,16 +416,18 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator {
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(16px) scale(0.985);
+    filter: blur(6px);
   }
   to {
     opacity: 1;
     transform: none;
+    filter: blur(0);
   }
 }
 
 .page-enter .card {
-  animation: rise-in 220ms var(--motion-ease) both;
+  animation: rise-in var(--motion-enter) var(--motion-ease) both;
 }
 
 .page-enter .card:nth-child(1) {
@@ -392,17 +446,37 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator {
   animation-delay: 120ms;
 }
 
-.page-enter .card:nth-child(n + 5) {
+.page-enter .card:nth-child(5) {
   animation-delay: 160ms;
+}
+
+.page-enter .card:nth-child(n + 6) {
+  animation-delay: 200ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .skeleton::after,
-  .timer-flow::before {
+  .timer-flow::before,
+  .bar-grow {
     animation: none !important;
   }
 
   .page-enter .card {
     animation: none !important;
+  }
+
+  .glass {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--c-panel);
+  }
+}
+
+/* Mid-range phones: cut backdrop blur cost when the device asks for less transparency. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--c-panel);
   }
 }
