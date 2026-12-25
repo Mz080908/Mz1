@@ -35,11 +35,13 @@ export default function AuthPage() {
     if (recovering) sessionStorage.setItem('mz.recovery', '1');
   }, [recovering]);
 
-  useEffect(() => {
-    // clear stale info/errors when switching forms
+  // Clear stale messages only on explicit form switches. Keeping them out of an
+  // effect lets the signup "check your inbox" message survive the switch to login.
+  const changeMode = (next: Mode) => {
     setError(null);
     setInfo(null);
-  }, [mode]);
+    setMode(next);
+  };
 
   if (!recoveryMode && session && !loading) {
     return <Navigate to="/" replace />;
@@ -47,6 +49,12 @@ export default function AuthPage() {
 
   const handleError = (err: unknown) => {
     setError(errorMessage(t, errorCode(err)));
+  };
+
+  // Leave recovery mode for good: clear both the state flag and the ?mode=recovery URL.
+  const exitRecovery = () => {
+    clearRecovering();
+    navigate('/auth', { replace: true });
   };
 
   const onSubmit = async (e: FormEvent) => {
@@ -211,8 +219,8 @@ export default function AuthPage() {
                     <Button
                       variant="secondary"
                       onClick={() => {
-                        clearRecovering();
-                        setMode('forgot');
+                        exitRecovery();
+                        changeMode('forgot');
                       }}
                     >
                       {t('auth.sendReset')}
@@ -220,9 +228,9 @@ export default function AuthPage() {
                     <Button
                       variant="ghost"
                       onClick={async () => {
-                        clearRecovering();
                         await signOut();
-                        setMode('login');
+                        exitRecovery();
+                        changeMode('login');
                       }}
                     >
                       {t('auth.backToLogin')}
@@ -245,7 +253,7 @@ export default function AuthPage() {
                   <button
                     type="button"
                     className="text-xs text-soft underline-offset-2 hover:text-ink hover:underline"
-                    onClick={() => setMode('login')}
+                    onClick={() => changeMode('login')}
                   >
                     {t('auth.backToLogin')}
                   </button>
@@ -289,7 +297,7 @@ export default function AuthPage() {
                       <button
                         type="button"
                         className="mt-1 text-xs text-soft underline-offset-2 hover:text-ink hover:underline"
-                        onClick={() => setMode('forgot')}
+                        onClick={() => changeMode('forgot')}
                       >
                         {t('auth.forgot')}
                       </button>
@@ -345,7 +353,7 @@ export default function AuthPage() {
                 <button
                   type="button"
                   className="font-medium text-ink underline-offset-2 hover:underline"
-                  onClick={() => setMode(mode === 'signup' ? 'login' : mode === 'forgot' ? 'login' : 'signup')}
+                  onClick={() => changeMode(mode === 'signup' ? 'login' : mode === 'forgot' ? 'login' : 'signup')}
                 >
                   {mode === 'signup' ? t('auth.loginBtn') : t('auth.signupBtn')}
                 </button>

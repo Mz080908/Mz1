@@ -358,7 +358,7 @@ export default function SettingsPage() {
               <span className="text-xs text-soft">{t('settings.notificationsLabel')}</span>
               <input
                 type="checkbox"
-                className="h-4 w-4 accent-[#98A9C4]"
+                className="h-4 w-4 accent-[var(--c-blue)]"
                 checked={notificationsEnabled}
                 onChange={(e) => void updateNotificationsEnabled(e.target.checked)}
               />

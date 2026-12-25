@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CalendarClock, CalendarDays, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
+import { EASE } from '../lib/motion';
+import { subjectAccentById } from '../lib/accents';
 import { useAuth } from '../context/AuthContext';
 import { fetchAllRows, fetchTaxonomy, flattenTopics, useLoad, type Taxonomy } from '../lib/data';
 import { supabase, errorCode } from '../lib/supabase';
@@ -93,6 +96,24 @@ export default function PlannerPage() {
   const [busy, setBusy] = useState(false);
   const { data, loading, error, reload } = useLoad(() => loadPlanner(uid), [uid]);
   const daysRef = useRef<HTMLDivElement>(null);
+  const reduceMotion = useReducedMotion();
+  const [weekPill, setWeekPill] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+
+  // Sliding pill behind the selected day, measured from the selected button.
+  useEffect(() => {
+    const wrap = daysRef.current;
+    if (!wrap) return;
+    const update = () => {
+      const selected = wrap.querySelector<HTMLElement>('[data-selected="true"]');
+      if (!selected) return;
+      setWeekPill({ x: selected.offsetLeft, y: selected.offsetTop, w: selected.offsetWidth, h: selected.offsetHeight });
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(wrap);
+    void document.fonts?.ready.then(update);
+    return () => ro.disconnect();
+  }, [dateKey, loading, lang]);
 
   // On phones the week strip scrolls sideways; keep the selected day centred.
   useEffect(() => {
@@ -292,6 +313,7 @@ export default function PlannerPage() {
           done={task.status === 'done'}
           onToggle={() => void toggleTask(task)}
           label={task.status === 'done' ? t('planner.undoneToast') : t('planner.completeLabel')}
+          color={subjectAccentById(tax.subjects, task.subject_id)}
           className="-ms-1 mt-0.5"
         />
         <div className="min-w-0 flex-1">
@@ -310,7 +332,15 @@ export default function PlannerPage() {
             {overdue ? <Badge tone="danger">{t('planner.dueDate')}: {formatDateKey(task.due_date as string, dateOpts)}</Badge> : null}
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-soft">
-            {task.subject_id ? <span>{subjectName(task.subject_id)}</span> : null}
+            {task.subject_id ? (
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="h-1.5 w-1.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: subjectAccentById(tax.subjects, task.subject_id) }}
+                />
+                {subjectName(task.subject_id)}
+              </span>
+            ) : null}
             {task.topic_id && topicName(task.topic_id) ? <span>· {topicName(task.topic_id)}</span> : null}
             {opts?.showDate && task.scheduled_date ? <span>· {formatDateKey(task.scheduled_date, dateOpts)}</span> : null}
             {task.planned_minutes > 0 ? (
@@ -421,8 +451,26 @@ export default function PlannerPage() {
 
         <div
           ref={daysRef}
-          className="-mx-1 grid auto-cols-[64px] grid-flow-col gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-7 sm:overflow-visible sm:px-0 sm:pb-0"
+          className="relative -mx-1 grid auto-cols-[64px] grid-flow-col gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-7 sm:overflow-visible sm:px-0 sm:pb-0"
         >
+          {weekPill ? (
+            <motion.span
+              aria-hidden="true"
+              className="lens pointer-events-none absolute left-0 top-0 rounded-2xl"
+              initial={false}
+              animate={{ x: weekPill.x, y: weekPill.y, width: weekPill.w, height: weekPill.h }}
+              transition={
+                reduceMotion
+                  ? { duration: 0 }
+                  : {
+                      x: { duration: 0.36, ease: EASE },
+                      y: { duration: 0.36, ease: EASE },
+                      width: { duration: 0.55, ease: EASE },
+                      height: { duration: 0.55, ease: EASE },
+                    }
+              }
+            />
+          ) : null}
           {weekDays.map((key) => {
             const dayList = tasks.filter((task) => task.scheduled_date === key);
             const mins = dayList.reduce((sum, task) => sum + task.planned_minutes, 0);
@@ -434,10 +482,10 @@ export default function PlannerPage() {
                 data-selected={selected ? 'true' : undefined}
                 onClick={() => setDateKey(key)}
                 className={cx(
-                  'flex flex-col items-center rounded-2xl border px-1 py-2 text-center transition-[background-color,border-color,color,box-shadow] duration-[var(--motion-fast)] ease-[var(--motion-ease)]',
+                  'relative z-10 flex flex-col items-center rounded-2xl border px-1 py-2 text-center transition-[background-color,border-color,color] duration-[var(--motion-fast)] ease-[var(--motion-ease)]',
                   selected
-                    ? 'lens border-transparent text-ink'
-                    : 'border-surface/50 bg-canvas/30 text-soft hover:border-steel hover:text-ink',
+                    ? 'border-transparent text-ink'
+                    : 'border-hairline bg-canvas/30 text-soft hover:border-blue/40 hover:text-ink',
                 )}
               >
                 <span className="whitespace-nowrap text-xs">{formatWeekday(key, tz, lang)}</span>

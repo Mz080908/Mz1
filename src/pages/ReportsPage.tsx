@@ -5,6 +5,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -27,6 +28,7 @@ import {
   todayKey,
 } from '../lib/date';
 import { buildPeriodStats, examPercent } from '../lib/stats';
+import { subjectAccentById } from '../lib/accents';
 import type { Exam, StudySession, Task } from '../lib/types';
 import {
   Card,
@@ -85,16 +87,6 @@ async function loadReports(userId: string): Promise<ReportsData> {
 
 type Period = 'day' | 'week' | 'month' | 'all';
 
-const CHART_COLORS = [
-  'var(--c-chart-1)',
-  'var(--c-chart-2)',
-  'var(--c-chart-3)',
-  'var(--c-chart-4)',
-  'var(--c-chart-5)',
-  'var(--c-chart-6)',
-  'var(--c-chart-7)',
-];
-
 export default function ReportsPage() {
   const { profile, settings, preferences } = useAuth();
   const { t, lang } = useI18n();
@@ -139,10 +131,10 @@ export default function ReportsPage() {
     to: formatDateKey(endKey, dateOpts),
   });
 
-  const subjectData = stats.subjectDistribution.map((row, index) => ({
+  const subjectData = stats.subjectDistribution.map((row) => ({
     name: tax.subjects.find((subject) => subject.id === row.subjectId)?.name ?? t('reports.noSubject'),
     minutes: row.minutes,
-    fill: CHART_COLORS[index % CHART_COLORS.length],
+    fill: subjectAccentById(tax.subjects, row.subjectId),
   }));
 
   const chartSeries =
@@ -307,11 +299,15 @@ export default function ReportsPage() {
                       />
                       <Bar
                         dataKey="minutes"
-                        radius={[0, 4, 4, 0]}
+                        radius={[0, 8, 8, 0]}
                         maxBarSize={18}
                         animationDuration={450}
                         animationEasing="ease-out"
-                      />
+                      >
+                        {subjectData.map((entry, index) => (
+                          <Cell key={index} fill={entry.fill} />
+                        ))}
+                      </Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
