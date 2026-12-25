@@ -80,7 +80,7 @@ export default function TimerPage() {
 
   const { data, loading, error, reload } = useLoad(() => loadTimer(uid), [uid]);
   const [now, setNow] = useState(() => Date.now());
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'start' | 'pause' | 'resume' | 'finish' | 'manual' | null>(null);
   const [subjectId, setSubjectId] = useState('');
   const [topicId, setTopicId] = useState('');
   const [taskId, setTaskId] = useState('');
@@ -156,13 +156,13 @@ export default function TimerPage() {
 
   const start = async () => {
     if (busy) return;
-    setBusy(true);
+    setBusy('start');
     const { error: rpcError } = await supabase.rpc('start_study_session', {
       p_subject_id: subjectId || null,
       p_topic_id: topicId || null,
       p_task_id: taskId || null,
     });
-    setBusy(false);
+    setBusy(null);
     if (rpcError) {
       fail(rpcError);
       return;
@@ -175,9 +175,9 @@ export default function TimerPage() {
 
   const pause = async () => {
     if (!open || busy) return;
-    setBusy(true);
+    setBusy('pause');
     const { error: rpcError } = await supabase.rpc('pause_study_session', { p_session_id: open.id });
-    setBusy(false);
+    setBusy(null);
     if (rpcError) {
       fail(rpcError);
       return;
@@ -189,9 +189,9 @@ export default function TimerPage() {
 
   const resume = async () => {
     if (!open || busy) return;
-    setBusy(true);
+    setBusy('resume');
     const { error: rpcError } = await supabase.rpc('resume_study_session', { p_session_id: open.id });
-    setBusy(false);
+    setBusy(null);
     if (rpcError) {
       fail(rpcError);
       return;
@@ -202,24 +202,28 @@ export default function TimerPage() {
   };
 
   const finish = async () => {
-    if (!open || busy) return;
-    setBusy(true);
+    if (!open || busy || success === 'finish') return;
+    setBusy('finish');
     const { data: finished, error: rpcError } = await supabase.rpc('finish_study_session', {
       p_session_id: open.id,
       p_note: finishNote || null,
     });
-    setBusy(false);
+    setBusy(null);
     if (rpcError) {
       fail(rpcError);
       return;
     }
     const saved = finished as StudySession | null;
-    setFinishOpen(false);
-    setFinishNote('');
-    setNow(Date.now());
-    flashSuccess('finish');
+    // Keep the dialog mounted long enough to show the success check.
+    setSuccess('finish');
     toast(t('timer.sessionFinished', { minutes: formatMinutes(saved?.accumulated_seconds ?? elapsed, lang, 'seconds') }));
-    reload();
+    window.setTimeout(() => {
+      setSuccess((current) => (current === 'finish' ? null : current));
+      setFinishOpen(false);
+      setFinishNote('');
+      setNow(Date.now());
+      reload();
+    }, 800);
   };
 
   const logManual = async (e: FormEvent) => {
@@ -231,7 +235,7 @@ export default function TimerPage() {
       toast(t('err.invalid_time_range'), 'error');
       return;
     }
-    setBusy(true);
+    setBusy('manual');
     const { error: rpcError } = await supabase.rpc('log_manual_session', {
       p_started_at: startAt.toISOString(),
       p_ended_at: endAt.toISOString(),
@@ -240,7 +244,7 @@ export default function TimerPage() {
       p_task_id: mTask || null,
       p_note: mNote || null,
     });
-    setBusy(false);
+    setBusy(null);
     if (rpcError) {
       fail(rpcError);
       return;
@@ -276,15 +280,25 @@ export default function TimerPage() {
                 </p>
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
                   {open.status === 'active' ? (
-                    <Button variant="secondary" onClick={() => void pause()} disabled={busy} status={busy ? 'loading' : 'idle'}>
-                      {busy ? null : <Pause className="h-4 w-4" />} {t('timer.pause')}
+                    <Button
+                      variant="secondary"
+                      onClick={() => void pause()}
+                      disabled={busy !== null}
+                      status={busy === 'pause' ? 'loading' : 'idle'}
+                    >
+                      <Pause className="h-4 w-4" /> {t('timer.pause')}
                     </Button>
                   ) : (
-                    <Button variant="secondary" onClick={() => void resume()} disabled={busy} status={busy ? 'loading' : 'idle'}>
-                      {busy ? null : <Play className="h-4 w-4" />} {t('timer.resume')}
+                    <Button
+                      variant="secondary"
+                      onClick={() => void resume()}
+                      disabled={busy !== null}
+                      status={busy === 'resume' ? 'loading' : 'idle'}
+                    >
+                      <Play className="h-4 w-4" /> {t('timer.resume')}
                     </Button>
                   )}
-                  <Button onClick={() => setFinishOpen(true)} disabled={busy}>
+                  <Button onClick={() => setFinishOpen(true)} disabled={busy !== null}>
                     <CircleStop className="h-4 w-4" /> {t('timer.finish')}
                   </Button>
                 </div>
@@ -339,10 +353,10 @@ export default function TimerPage() {
                 <div className="mt-4">
                   <Button
                     onClick={() => void start()}
-                    disabled={busy}
-                    status={busy ? 'loading' : success === 'start' ? 'success' : 'idle'}
+                    disabled={busy !== null}
+                    status={busy === 'start' ? 'loading' : success === 'start' ? 'success' : 'idle'}
                   >
-                    {busy || success === 'start' ? null : <Play className="h-4 w-4" />} {t('timer.startBtn')}
+                    <Play className="h-4 w-4" /> {t('timer.startBtn')}
                   </Button>
                 </div>
               </>
@@ -410,8 +424,8 @@ export default function TimerPage() {
                 <Button
                   type="submit"
                   variant="secondary"
-                  disabled={busy}
-                  status={busy ? 'loading' : success === 'manual' ? 'success' : 'idle'}
+                  disabled={busy !== null}
+                  status={busy === 'manual' ? 'loading' : success === 'manual' ? 'success' : 'idle'}
                 >
                   {t('timer.logManual')}
                 </Button>
@@ -470,8 +484,8 @@ export default function TimerPage() {
             </Button>
             <Button
               onClick={() => void finish()}
-              disabled={busy}
-              status={busy ? 'loading' : success === 'finish' ? 'success' : 'idle'}
+              disabled={busy !== null || success === 'finish'}
+              status={busy === 'finish' ? 'loading' : success === 'finish' ? 'success' : 'idle'}
             >
               {t('timer.confirmFinish')}
             </Button>

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Pencil, Plus, SkipForward, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { BookOpenCheck, Pencil, Plus, SkipForward, Timer, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { fetchAllRows, fetchTaxonomy, flattenTopics, useLoad, type Taxonomy } from '../lib/data';
 import { errorCode, supabase } from '../lib/supabase';
@@ -298,7 +299,18 @@ export default function ReviewsPage() {
 
       {tab === 'due' ? (
         due.length === 0 ? (
-          <EmptyState title={t('reviews.emptyDue')} />
+          <EmptyState
+            icon={<BookOpenCheck className="h-5 w-5" />}
+            title={t('reviews.emptyDue')}
+            hint={t('reviews.emptyDueHint')}
+            action={
+              <Link to="/timer">
+                <Button size="sm">
+                  <Timer className="h-4 w-4" /> {t('reviews.startFocus')}
+                </Button>
+              </Link>
+            }
+          />
         ) : (
           <div className="space-y-3">
             {due.map((review) => {
@@ -369,7 +381,7 @@ export default function ReviewsPage() {
 
       {tab === 'upcoming' ? (
         upcoming.length === 0 ? (
-          <EmptyState title={t('reviews.emptyUpcoming')} />
+          <EmptyState icon={<BookOpenCheck className="h-5 w-5" />} title={t('reviews.emptyUpcoming')} />
         ) : (
           <Card className="p-2 sm:p-3">
             <ul className="divide-y divide-surface/40">
@@ -407,7 +419,7 @@ export default function ReviewsPage() {
 
       {tab === 'history' ? (
         history.length === 0 ? (
-          <EmptyState title={t('reviews.emptyHistory')} />
+          <EmptyState icon={<BookOpenCheck className="h-5 w-5" />} title={t('reviews.emptyHistory')} />
         ) : (
           <Card className="p-2 sm:p-3">
             <ul className="divide-y divide-surface/40">
