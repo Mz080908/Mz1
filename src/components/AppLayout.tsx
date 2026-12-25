@@ -25,7 +25,7 @@ import { errorMessage, useI18n, type TKey } from '../lib/i18n';
 import { errorCode, supabase } from '../lib/supabase';
 import { dayEndUtc, todayKey } from '../lib/date';
 import { cx, useToast } from './ui';
-import { EASE, TRANSITION } from '../lib/motion';
+import { EASE, MOTION, TRANSITION } from '../lib/motion';
 
 interface NavItem {
   to: string;
@@ -62,6 +62,7 @@ function useActivePill(
   orientation: 'vertical' | 'horizontal',
   key: string,
   enabled = true,
+  selector = '[aria-current="page"]',
 ) {
   const [pill, setPill] = useState<{ pos: number; size: number } | null>(null);
   useEffect(() => {
@@ -71,7 +72,7 @@ function useActivePill(
       return;
     }
     const update = () => {
-      const active = container.querySelector<HTMLElement>('[aria-current="page"]');
+      const active = container.querySelector<HTMLElement>(selector);
       if (!active) {
         setPill(null);
         return;
@@ -88,7 +89,7 @@ function useActivePill(
     container.querySelectorAll<HTMLElement>('a, button').forEach((el) => ro.observe(el));
     void document.fonts?.ready.then(update);
     return () => ro.disconnect();
-  }, [containerRef, orientation, key, enabled]);
+  }, [containerRef, orientation, key, enabled, selector]);
   return pill;
 }
 
@@ -142,7 +143,8 @@ function MobileBar({ items, onMore }: { items: NavItem[]; onMore: () => void }) 
   const { t } = useI18n();
   const { pathname } = useLocation();
   const ref = useRef<HTMLElement>(null);
-  const pill = useActivePill(ref, 'horizontal', pathname);
+  // The raised timer button is positioned outside the row, so it never drives the pill.
+  const pill = useActivePill(ref, 'horizontal', pathname, true, '[aria-current="page"]:not([data-timer])');
   const reduce = useReducedMotion();
   const byPath = (to: string) => items.find((item) => item.to === to);
   const slots: (NavItem | 'timer')[] = [];
@@ -208,14 +210,20 @@ function MobileBar({ items, onMore }: { items: NavItem[]; onMore: () => void }) 
 
         <Link
           to="/timer"
+          data-timer
           aria-label={t('nav.timer')}
           aria-current={timerActive ? 'page' : undefined}
           className={cx(
-            'absolute left-1/2 top-0 z-20 flex h-14 w-14 -translate-x-1/2 -translate-y-[58%] items-center justify-center rounded-full transition-[background-color,color,box-shadow,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] active:scale-95',
+            'btn-primary btn-sheen absolute left-1/2 top-0 z-20 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full will-change-transform active:scale-95',
             timerActive
-              ? 'lens text-ink'
-              : 'btn-primary btn-sheen bg-primary text-primary-ink',
+              ? '-translate-y-[calc(58%+4px)] scale-[1.07] ring-2 ring-blue/50'
+              : '-translate-y-[58%] scale-100',
           )}
+          style={{
+            transitionProperty: 'transform, box-shadow',
+            transitionDuration: reduce ? '0ms' : '420ms',
+            transitionTimingFunction: 'var(--motion-spring)',
+          }}
         >
           <Timer className="h-6 w-6" />
         </Link>
@@ -230,6 +238,7 @@ export function AppLayout() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
+  const reduceMotion = useReducedMotion();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const items = NAV.filter((item) => !item.adminOnly || profile?.role === 'admin');
@@ -386,7 +395,7 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
-      <aside className="glass fixed inset-y-0 start-0 z-30 hidden w-60 flex-col border-e border-surface/50 lg:flex">
+      <aside className="glass float fixed inset-y-4 start-4 z-30 hidden w-60 flex-col overflow-hidden rounded-[26px] border border-hairline lg:flex">
         {brand}
         <SideNav items={items} />
         {footer}
@@ -459,13 +468,13 @@ export function AppLayout() {
 
       {drawerOpen ? null : <MobileBar items={items} onMore={() => setDrawerOpen(true)} />}
 
-      <div className="lg:ps-60">
+      <div className="lg:ps-[17rem]">
         <div className="mx-auto w-full max-w-6xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:px-8 lg:pb-7 lg:pt-7">
           <motion.div
             key={location.pathname}
-            initial={{ opacity: 0, y: 8, filter: 'blur(4px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            transition={TRANSITION.normal}
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.985, filter: 'blur(6px)' }}
+            animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+            transition={{ duration: MOTION.enter, ease: EASE }}
             className="page-enter"
           >
             <Outlet />
