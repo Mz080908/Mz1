@@ -75,6 +75,9 @@ Applied tracked migrations:
 | `20261223000004_planner_domain.sql` | `tasks`, `study_sessions`, one-open-session-per-user unique index, server-time timer RPCs (`start_study_session`, `pause_study_session`, `resume_study_session`, `finish_study_session`, `log_manual_session`), ownership checks. |
 | `20261223000005_goals_reviews_exams_notifications.sql` | `goals`, `reviews`, `exams`, `exam_topic_results`, `exam_mistakes`, `push_subscriptions` with RLS and composite ownership foreign keys. |
 | `20261223000006_open_registration.sql` | Removes the invitation-only signup gate. Anyone can register; new accounts get the `user` role unless the email is the bootstrap admin or has a pending invitation. |
+| `20261223000007_owner_only_admin.sql` | Locks the administrator role to the owner account. Role changes to admin by other accounts are rejected (`owner_only_admin`); the owner account cannot be suspended or demoted. |
+| `20261223000008_goal_keep_and_manual_overlap.sql` | Keeps goals when their subject or topic is deleted (they become archived general goals). Rejects manual study time that overlaps an open timer session. |
+| `20261225000009_paused_manual_overlap.sql` | Adds `study_sessions.paused_at`. A paused session now blocks manual entries only up to the moment it was paused; resuming clears `paused_at` and restarts accrual, so the paused gap cannot be counted twice. |
 
 Each new table has RLS enabled. User tables use `auth.uid() = user_id AND public.is_active_user()`. The `anon` role has no table privileges. The service role is never used by the client.
 
