@@ -434,7 +434,9 @@ export default function DashboardPage() {
                     }}
                     onFocus={() => setActiveBar(index)}
                     onBlur={() => setActiveBar((current) => (current === index ? null : current))}
-                    onClick={() => setActiveBar((current) => (current === index ? null : index))}
+                    // Keep the bar active on click/Enter: hover already selects it on desktop,
+                    // and toggling here would hide it right after the pointer or keyboard selects it.
+                    onClick={() => setActiveBar(index)}
                     className="group flex min-w-0 flex-1 flex-col items-center justify-end rounded-xl focus-visible:outline-offset-4"
                   >
                     <span className="relative flex w-full flex-1 items-end justify-center">

@@ -456,7 +456,7 @@ export default function PlannerPage() {
           {weekPill ? (
             <motion.span
               aria-hidden="true"
-              className="lens pointer-events-none absolute start-0 top-0 rounded-2xl"
+              className="lens pointer-events-none absolute left-0 top-0 rounded-2xl"
               initial={false}
               animate={{ x: weekPill.x, y: weekPill.y, width: weekPill.w, height: weekPill.h }}
               transition={
