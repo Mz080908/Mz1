@@ -1,6 +1,5 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { CheckCircle2, ClipboardCheck, Plus, RefreshCw, Timer as TimerIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { fetchAllRows, useLoad } from '../lib/data';
@@ -28,12 +27,12 @@ import {
   sumMinutes,
   tasksDoneBetween,
 } from '../lib/stats';
-import type { Exam, Goal, Review, StudySession, Task } from '../lib/types';
+import { subjectAccentById } from '../lib/accents';
+import type { Exam, Goal, Review, StudySession, Subject, Task } from '../lib/types';
 import {
   Badge,
   Button,
   Card,
-  ChartTooltip,
   CountUp,
   EmptyState,
   ErrorBox,
@@ -41,15 +40,14 @@ import {
   PageHeader,
   Progress,
   ProgressRing,
-  Spinner,
   TaskCheck,
   useToast,
-  type ChartTooltipItem,
 } from '../components/ui';
 
 interface DashboardData {
   sessions: StudySession[];
   tasks: Task[];
+  subjects: Pick<Subject, 'id' | 'color'>[];
   goals: Goal[];
   dueReviews: Pick<Review, 'id' | 'due_at'>[];
   latestExam: Exam | null;
@@ -57,7 +55,7 @@ interface DashboardData {
 }
 
 async function loadDashboard(userId: string): Promise<DashboardData> {
-  const [sessions, tasks, goals, dueReviews, latestExams, openRes] = await Promise.all([
+  const [sessions, tasks, subjectsRes, goals, dueReviews, latestExams, openRes] = await Promise.all([
     fetchAllRows<StudySession>((from, to) =>
       supabase
         .from('study_sessions')
@@ -77,6 +75,7 @@ async function loadDashboard(userId: string): Promise<DashboardData> {
         .order('id', { ascending: false })
         .range(from, to),
     ),
+    supabase.from('subjects').select('id, color').eq('user_id', userId).is('deleted_at', null),
     supabase
       .from('goals')
       .select('*')
@@ -96,12 +95,14 @@ async function loadDashboard(userId: string): Promise<DashboardData> {
     supabase.from('exams').select('*').eq('user_id', userId).order('exam_date', { ascending: false }).limit(1),
     supabase.from('study_sessions').select('*').eq('user_id', userId).in('status', ['active', 'paused']).maybeSingle(),
   ]);
+  if (subjectsRes.error) throw subjectsRes.error;
   if (goals.error) throw goals.error;
   if (latestExams.error) throw latestExams.error;
   if (openRes.error) throw openRes.error;
   return {
     sessions,
     tasks,
+    subjects: (subjectsRes.data ?? []) as Pick<Subject, 'id' | 'color'>[],
     goals: (goals.data ?? []) as Goal[],
     dueReviews,
     latestExam: (latestExams.data?.[0] as Exam | undefined) ?? null,
@@ -118,6 +119,7 @@ export default function DashboardPage() {
   const calendar = settings?.calendar_type ?? 'gregorian';
   const dateOpts = { tz, calendar, lang };
   const { data, loading, error, reload } = useLoad(() => loadDashboard(uid), [uid]);
+  const [activeBar, setActiveBar] = useState<number | null>(null);
 
   if (loading && !data) {
     return <LoadingSkeleton variant="dashboard" />;
@@ -136,6 +138,7 @@ export default function DashboardPage() {
   const todayMinutes = sumMinutes(sessionsBetween(sessions, todayStart, todayEnd));
   const dailyTarget = preferences?.daily_study_target_minutes ?? 360;
   const targetPercent = dailyTarget > 0 ? Math.min(100, Math.round((todayMinutes / dailyTarget) * 100)) : 0;
+  const minutesLeft = Math.max(0, dailyTarget - todayMinutes);
   const completedToday = tasksDoneBetween(tasks, todayStart, todayEnd).length;
   const todaysTasks = tasks
     .filter((task) => task.scheduled_date === today || (!task.scheduled_date && task.due_date === today))
@@ -149,6 +152,12 @@ export default function DashboardPage() {
   }));
   const weekMinutes = series.reduce((sum, point) => sum + point.minutes, 0);
   const activeDays = series.filter((point) => point.minutes > 0).length;
+  const maxDayMinutes = Math.max(1, ...series.map((point) => point.minutes));
+  const todayIndex = series.length - 1;
+  // RTL reads right to left, so the newest day sits on the left in Persian.
+  const orderedSeries = series
+    .map((point, index) => ({ ...point, isToday: index === todayIndex, sourceIndex: index }))
+    .sort((a, b) => (lang === 'fa' ? b.sourceIndex - a.sourceIndex : a.sourceIndex - b.sourceIndex));
 
   const dueNow = data.dueReviews.filter((review) => ms(review.due_at) <= Date.now());
   const overdue = dueNow.filter((review) => ms(review.due_at) < todayStart.getTime()).length;
@@ -215,29 +224,22 @@ export default function DashboardPage() {
     });
   };
 
-  const kpis: { label: string; value: ReactNode; hint: string; ring?: number }[] = [
-    {
-      label: t('dash.studyToday'),
-      value: <CountUp value={todayMinutes} format={(n) => formatMinutes(n, lang)} />,
-      ring: targetPercent,
-      hint: t('dash.dailyTarget', { target: formatMinutes(dailyTarget, lang) }),
-    },
+  const heroStats: { label: string; value: ReactNode }[] = [
     {
       label: t('dash.completedTasks'),
       value: <CountUp value={completedToday} format={(n) => formatNumber(n, lang)} />,
-      hint: t('dash.weeklyMinutes', { minutes: formatMinutes(weekMinutes, lang) }),
     },
     {
       label: t('dash.remainingTasks'),
       value: <CountUp value={remainingToday} format={(n) => formatNumber(n, lang)} />,
-      hint: `${t('planner.summaryCompleted')}: ${formatNumber(todaysTasks.filter((x) => x.status === 'done').length, lang)} / ${formatNumber(todaysTasks.length, lang)}`,
     },
     {
       label: t('reports.consistency'),
       value: <CountUp value={activeDays} format={(n) => `${formatNumber(n, lang)} / 7`} />,
-      hint: t('dash.streak', { count: activeDays, total: 7 }),
     },
   ];
+
+  const activePoint = activeBar != null ? orderedSeries[activeBar] : null;
 
   return (
     <div>
@@ -245,8 +247,8 @@ export default function DashboardPage() {
         title={t('dash.title')}
         subtitle={t('dash.greeting', { name: profile?.display_name || '' })}
         actions={
-          <Button variant="secondary" size="sm" onClick={reload} disabled={loading}>
-            {loading ? <Spinner /> : null}
+          <Button variant="secondary" size="sm" onClick={reload} disabled={loading} status={loading ? 'loading' : 'idle'}>
+            {loading ? null : <RefreshCw className="h-3.5 w-3.5" />}
             {t('common.refresh')}
           </Button>
         }
@@ -265,73 +267,221 @@ export default function DashboardPage() {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {kpis.map((kpi) => (
-          <Card key={kpi.label} className="p-4 sm:p-5">
-            <p className="text-xs font-medium text-soft">{kpi.label}</p>
-            <p className="tnum mt-2 text-2xl font-semibold leading-none tracking-tight text-ink sm:text-[2rem]">
-              {kpi.value}
+      {/* Hero: daily goal ring, time left and continue button */}
+      <Card className="relative overflow-hidden p-5 sm:p-6">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -end-16 -top-20 h-56 w-56 rounded-full opacity-60"
+          style={{ background: 'radial-gradient(closest-side, var(--c-ambient-1), transparent 72%)' }}
+        />
+        <div className="relative flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-7">
+          <ProgressRing value={targetPercent} size={136} stroke={11} gradient glow duration={1.3} className="shrink-0">
+            <span className="flex flex-col items-center leading-none">
+              <span className="tnum text-3xl font-semibold tracking-tight text-ink">
+                <CountUp value={todayMinutes} format={(n) => formatMinutes(n, lang)} />
+              </span>
+              <span className="mt-1 text-xs text-soft">{t('dash.dailyGoal')}</span>
+            </span>
+          </ProgressRing>
+
+          <div className="min-w-0 flex-1 text-center sm:text-start">
+            <p className="text-xs font-medium uppercase tracking-wide text-soft">{t('dash.timeLeft')}</p>
+            <p className="tnum mt-1 text-2xl font-semibold leading-tight tracking-tight text-ink sm:text-3xl">
+              {minutesLeft > 0 ? (
+                t('dash.minutesLeft', { minutes: formatMinutes(minutesLeft, lang) })
+              ) : (
+                t('dash.goalReached')
+              )}
             </p>
-            {kpi.ring !== undefined ? (
-              <div className="mt-3 flex items-center gap-2.5">
-                <ProgressRing value={kpi.ring} size={44} stroke={5}>
-                  <span className="tnum text-xs font-semibold text-ink">{formatNumber(kpi.ring, lang)}%</span>
-                </ProgressRing>
-                <p className="min-w-0 text-xs leading-snug text-soft">{kpi.hint}</p>
+            <p className="mt-1.5 text-xs text-soft">
+              {t('dash.dailyTarget', { target: formatMinutes(dailyTarget, lang) })}
+              {' · '}
+              {t('dash.weeklyMinutes', { minutes: formatMinutes(weekMinutes, lang) })}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+              <Link to="/timer">
+                <Button>
+                  <TimerIcon className="h-4 w-4" /> {t('dash.continueStudy')}
+                </Button>
+              </Link>
+              <span className="tnum text-xs text-soft">{formatNumber(targetPercent, lang)}%</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative mt-5 grid grid-cols-3 gap-2 border-t border-hairline pt-4">
+          {heroStats.map((stat) => (
+            <div key={stat.label} className="min-w-0 text-center sm:text-start">
+              <p className="truncate text-xs text-soft">{stat.label}</p>
+              <p className="tnum mt-0.5 text-lg font-semibold tracking-tight text-ink">{stat.value}</p>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      {/* Two stat cards: reviews due (amber) and latest exam (mint) */}
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <Card className="relative overflow-hidden p-4 sm:p-5">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-1"
+            style={{ background: 'linear-gradient(90deg, var(--c-amber), transparent)' }}
+          />
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-soft">{t('dash.reviewsDue')}</p>
+              <div className="tnum mt-2 flex items-center gap-2 text-2xl font-semibold leading-none tracking-tight text-amber sm:text-[2rem]">
+                <RefreshCw className="h-5 w-5 shrink-0" style={{ color: 'var(--c-amber)' }} />
+                <CountUp value={dueNow.length} format={(n) => formatNumber(n, lang)} />
               </div>
-            ) : (
-              <p className="mt-2 text-xs text-soft">{kpi.hint}</p>
-            )}
-          </Card>
-        ))}
+              <p className="mt-1.5 text-xs text-soft">{t('dash.dueCount', { count: formatNumber(dueNow.length, lang) })}</p>
+            </div>
+            {overdue > 0 ? (
+              <Badge tone="danger">
+                {t('reviews.overdueLabel')}: {formatNumber(overdue, lang)}
+              </Badge>
+            ) : null}
+          </div>
+          <Link to="/reviews" className="mt-3 inline-block text-xs font-medium text-soft hover:text-ink">
+            {t('nav.reviews')} →
+          </Link>
+        </Card>
+
+        <Card className="relative overflow-hidden p-4 sm:p-5">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-1"
+            style={{ background: 'linear-gradient(90deg, var(--c-mint), transparent)' }}
+          />
+          {latestExam ? (
+            <div>
+              <p className="text-xs font-medium text-soft">{t('dash.latestExam')}</p>
+              <p className="mt-2 truncate text-base font-semibold text-ink">{latestExam.title}</p>
+              <p className="mt-0.5 text-xs text-soft">
+                {formatDateKey(latestExam.exam_date, dateOpts)}
+                {latestExam.organizer ? ` · ${latestExam.organizer}` : ''}
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                {latestExamPercent != null ? (
+                  <span className="tnum font-semibold text-mint">
+                    {t('dash.score', { percent: formatNumber(latestExamPercent, lang) })}
+                  </span>
+                ) : null}
+                {latestExamAccuracy != null ? (
+                  <span className="text-xs text-soft">
+                    {t('exams.accuracy')}: {formatNumber(latestExamAccuracy, lang)}%
+                  </span>
+                ) : null}
+              </div>
+              <Link to="/exams" className="mt-3 inline-block text-xs font-medium text-soft hover:text-ink">
+                {t('nav.exams')} →
+              </Link>
+            </div>
+          ) : (
+            <>
+              <p className="text-xs font-medium text-soft">{t('dash.latestExam')}</p>
+              <div className="mt-2">
+                <EmptyState
+                  title={t('dash.noExams')}
+                  action={
+                    <Link to="/exams">
+                      <Button size="sm" variant="secondary">
+                        <Plus className="h-3.5 w-3.5" /> {t('exams.addExam')}
+                      </Button>
+                    </Link>
+                  }
+                />
+              </div>
+            </>
+          )}
+        </Card>
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-sm font-semibold">{t('dash.weekActivity')}</h2>
-            <span className="text-xs text-soft">{formatMinutes(weekMinutes, lang)}</span>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-ink">{t('dash.weekActivity')}</h2>
+            <span className="tnum text-xs text-soft">{formatMinutes(weekMinutes, lang)}</span>
           </div>
-          <div className="h-44 w-full" dir="ltr">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={series} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="var(--c-chart-grid)" strokeOpacity={0.5} />
-                <XAxis
-                  dataKey="label"
-                  reversed={lang === 'fa'}
-                  tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis tick={{ fill: 'var(--c-chart-axis)', fontSize: 12 }} axisLine={false} tickLine={false} width={42} />
-                <Tooltip
-                  cursor={{ fill: 'var(--c-chart-cursor)', fillOpacity: 0.35 }}
-                  content={(props) => (
-                    <ChartTooltip
-                      active={props.active}
-                      payload={props.payload as unknown as ChartTooltipItem[]}
-                      label={props.label as string | number | undefined}
-                      labelFormatter={(label) => label ?? ''}
-                      valueFormatter={(value) => [formatMinutes(Number(value), lang), t('dash.studyToday')]}
-                    />
-                  )}
-                />
-                <Bar
-                  dataKey="minutes"
-                  fill="var(--c-chart-bar)"
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={34}
-                  animationDuration={450}
-                  animationEasing="ease-out"
-                />
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="relative">
+            {activePoint ? (
+              <div
+                role="status"
+                className="glass float pointer-events-none absolute -top-1 z-10 -translate-x-1/2 whitespace-nowrap rounded-2xl px-3.5 py-2.5 text-xs"
+                style={{
+                  left: `${((activeBar ?? 0) + 0.5) / orderedSeries.length * 100}%`,
+                }}
+              >
+                <p className="mb-0.5 font-medium text-soft">{formatDateKey(activePoint.dateKey, dateOpts)}</p>
+                <p className="tnum font-semibold text-ink">{formatMinutes(activePoint.minutes, lang)}</p>
+              </div>
+            ) : null}
+            <div className="flex h-44 items-stretch gap-2" dir="ltr">
+              {orderedSeries.map((point, index) => {
+                const heightPct = point.minutes > 0 ? Math.max(6, Math.round((point.minutes / maxDayMinutes) * 100)) : 0;
+                const isActive = activeBar === index;
+                return (
+                  <button
+                    key={point.dateKey}
+                    type="button"
+                    aria-label={`${formatDateKey(point.dateKey, dateOpts)}: ${formatMinutes(point.minutes, lang)}`}
+                    aria-pressed={isActive}
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === 'mouse') setActiveBar(index);
+                    }}
+                    onPointerLeave={(e) => {
+                      if (e.pointerType === 'mouse') setActiveBar((current) => (current === index ? null : current));
+                    }}
+                    onFocus={() => setActiveBar(index)}
+                    onBlur={() => setActiveBar((current) => (current === index ? null : current))}
+                    onClick={() => setActiveBar((current) => (current === index ? null : index))}
+                    className="group flex min-w-0 flex-1 flex-col items-center justify-end rounded-xl focus-visible:outline-offset-4"
+                  >
+                    <span className="relative flex w-full flex-1 items-end justify-center">
+                      <span
+                        className={
+                          point.minutes > 0
+                            ? `bar-grow block w-full max-w-[34px] rounded-t-[10px] rounded-b-[3px] transition-[filter,opacity] duration-[var(--motion-fast)] ${
+                                point.isToday ? 'opacity-100' : isActive ? 'opacity-100' : 'opacity-80 group-hover:opacity-100'
+                              }`
+                            : 'block w-full max-w-[34px] rounded-full'
+                        }
+                        style={
+                          point.minutes > 0
+                            ? {
+                                height: `${heightPct}%`,
+                                background: point.isToday
+                                  ? 'linear-gradient(180deg, var(--c-violet) 0%, var(--c-blue) 55%, var(--c-mint) 100%)'
+                                  : 'linear-gradient(180deg, var(--c-blue) 0%, color-mix(in srgb, var(--c-blue) 55%, transparent) 100%)',
+                                boxShadow: point.isToday
+                                  ? '0 0 20px color-mix(in srgb, var(--c-blue) 55%, transparent)'
+                                  : undefined,
+                                animationDelay: `${index * 45}ms`,
+                              }
+                            : { height: '3px', background: 'var(--c-surface)' }
+                        }
+                      />
+                    </span>
+                    <span
+                      className={
+                        point.isToday
+                          ? 'mt-1.5 max-w-full truncate text-[11px] font-semibold text-ink'
+                          : 'mt-1.5 max-w-full truncate text-[11px] text-soft'
+                      }
+                    >
+                      {point.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
+          <p className="mt-2 text-xs text-soft">{t('dash.streak', { count: activeDays, total: 7 })}</p>
         </Card>
 
         <Card>
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-sm font-semibold">{t('dash.todaysTasks')}</h2>
+            <h2 className="text-sm font-semibold text-ink">{t('dash.todaysTasks')}</h2>
             <Link to="/planner" className="text-xs text-soft hover:text-ink">
               {t('common.viewAll')}
             </Link>
@@ -355,6 +505,7 @@ export default function DashboardPage() {
                     done={task.status === 'done'}
                     onToggle={() => void toggleTask(task)}
                     label={task.status === 'done' ? t('planner.undoneToast') : t('planner.completeLabel')}
+                    color={subjectAccentById(data.subjects, task.subject_id)}
                     className="-ms-1 mt-0.5"
                   />
                   <span className={task.status === 'done' ? 'text-sm text-soft line-through' : 'text-sm text-ink'}>
@@ -370,7 +521,7 @@ export default function DashboardPage() {
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Card>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold">{t('dash.goals')}</h2>
+            <h2 className="text-sm font-semibold text-ink">{t('dash.goals')}</h2>
             <Link to="/goals" className="text-xs text-soft hover:text-ink">
               {t('common.viewAll')}
             </Link>
@@ -410,81 +561,33 @@ export default function DashboardPage() {
           )}
         </Card>
 
-        <Card>
-          <h2 className="mb-3 text-sm font-semibold">{t('dash.reviewsDue')}</h2>
-          <div className="tnum flex items-center gap-2 text-2xl font-semibold leading-none sm:text-[2rem]">
-            <RefreshCw className="h-5 w-5 text-soft" />
-            <CountUp value={dueNow.length} format={(n) => formatNumber(n, lang)} />
-            {overdue > 0 ? <Badge tone="danger">{t('reviews.overdueLabel')}: {formatNumber(overdue, lang)}</Badge> : null}
-          </div>
-          <p className="mt-1 text-xs text-soft">{t('dash.dueCount', { count: formatNumber(dueNow.length, lang) })}</p>
-          <Link to="/reviews" className="mt-3 inline-block text-xs font-medium text-soft hover:text-ink">
-            {t('nav.reviews')} →
-          </Link>
-        </Card>
-
-        <Card>
-          <h2 className="mb-3 text-sm font-semibold">{t('dash.latestExam')}</h2>
-          {latestExam ? (
-            <div>
-              <p className="truncate text-sm text-ink">{latestExam.title}</p>
-              <p className="mt-0.5 text-xs text-soft">
-                {formatDateKey(latestExam.exam_date, dateOpts)}
-                {latestExam.organizer ? ` · ${latestExam.organizer}` : ''}
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                {latestExamPercent != null ? <Badge tone="info">{t('dash.score', { percent: formatNumber(latestExamPercent, lang) })}</Badge> : null}
-                {latestExamAccuracy != null ? (
-                  <span className="text-xs text-soft">
-                    {t('exams.accuracy')}: {formatNumber(latestExamAccuracy, lang)}%
-                  </span>
-                ) : null}
-              </div>
-              <Link to="/exams" className="mt-3 inline-block text-xs font-medium text-soft hover:text-ink">
-                {t('nav.exams')} →
-              </Link>
-            </div>
+        <Card className="lg:col-span-2">
+          <h2 className="mb-3 text-sm font-semibold text-ink">{t('dash.recentActivity')}</h2>
+          {recent.length === 0 ? (
+            <EmptyState title={t('dash.noActivity')} />
           ) : (
-            <EmptyState
-              title={t('dash.noExams')}
-              action={
-                <Link to="/exams">
-                  <Button size="sm" variant="secondary">
-                    <Plus className="h-3.5 w-3.5" /> {t('exams.addExam')}
-                  </Button>
-                </Link>
-              }
-            />
+            <ul className="divide-y divide-hairline">
+              {recent.map((item) => (
+                <li key={item.id} className="flex items-center gap-3 py-2 text-sm">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface/60 text-soft">
+                    {item.kind === 'session' ? (
+                      <TimerIcon className="h-3.5 w-3.5" />
+                    ) : item.kind === 'task' ? (
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                    ) : (
+                      <ClipboardCheck className="h-3.5 w-3.5" />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-ink">{item.text}</span>
+                  <span className="tnum shrink-0 text-xs text-soft">
+                    {formatDate(item.at, { ...dateOpts, withTime: true })}
+                  </span>
+                </li>
+              ))}
+            </ul>
           )}
         </Card>
       </div>
-
-      <Card className="mt-4">
-        <h2 className="mb-3 text-sm font-semibold">{t('dash.recentActivity')}</h2>
-        {recent.length === 0 ? (
-          <EmptyState title={t('dash.noActivity')} />
-        ) : (
-          <ul className="divide-y divide-surface/40">
-            {recent.map((item) => (
-              <li key={item.id} className="flex items-center gap-3 py-2 text-sm">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface/60 text-soft">
-                  {item.kind === 'session' ? (
-                    <TimerIcon className="h-3.5 w-3.5" />
-                  ) : item.kind === 'task' ? (
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                  ) : (
-                    <ClipboardCheck className="h-3.5 w-3.5" />
-                  )}
-                </span>
-                <span className="min-w-0 flex-1 truncate text-ink">{item.text}</span>
-                <span className="tnum shrink-0 text-xs text-soft">
-                  {formatDate(item.at, { ...dateOpts, withTime: true })}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
     </div>
   );
 }

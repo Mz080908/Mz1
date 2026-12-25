@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -18,7 +19,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { AlertTriangle, Check, Info, Inbox, Loader2, X } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
-import { EASE, TRANSITION } from '../lib/motion';
+import { EASE, SPRING_EASE, TRANSITION } from '../lib/motion';
 
 export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(' ');
@@ -74,6 +75,7 @@ export function Button({
 
   const busy = status === 'loading';
   const iconGap = size === 'sm' ? 'gap-1.5' : 'gap-2';
+  const showState = status !== 'idle';
 
   return (
     <button
@@ -86,6 +88,7 @@ export function Button({
       className={cx(
         'relative isolate inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-medium transition-[background-color,color,box-shadow,transform] duration-[var(--motion-fast)] ease-[var(--motion-ease)] active:scale-[0.97] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50',
         variant === 'primary' && 'btn-sheen',
+        status === 'error' && 'ring-2 ring-danger/60',
         buttonVariants[variant],
         buttonSizes[size],
         className,
@@ -93,10 +96,25 @@ export function Button({
       {...rest}
     >
       <span className={cx('relative z-10 inline-flex items-center justify-center', iconGap)}>
-        {status === 'loading' ? <Spinner /> : null}
-        {status === 'success' ? <Check className="h-4 w-4" aria-hidden="true" /> : null}
-        {status === 'error' ? <AlertTriangle className="h-4 w-4" aria-hidden="true" /> : null}
-        {status === 'loading' || status === 'success' ? <span className="sr-only">{children}</span> : children}
+        {/* The label keeps its width in every async state so the button never resizes. */}
+        <span className={cx('inline-flex items-center justify-center', iconGap, showState && 'invisible')} aria-hidden={showState || undefined}>
+          {children}
+        </span>
+        {showState ? (
+          <span className="absolute inset-0 inline-flex items-center justify-center">
+            {status === 'loading' ? <motion.span initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={TRANSITION.fast}><Spinner /></motion.span> : null}
+            {status === 'success' ? (
+              <motion.span initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.3, ease: SPRING_EASE }}>
+                <Check className="h-4 w-4" aria-hidden="true" />
+              </motion.span>
+            ) : null}
+            {status === 'error' ? (
+              <motion.span initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.25, ease: EASE }}>
+                <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+              </motion.span>
+            ) : null}
+          </span>
+        ) : null}
       </span>
     </button>
   );
@@ -189,33 +207,52 @@ export function ProgressRing({
   stroke = 6,
   className,
   children,
+  gradient,
+  glow,
+  duration = 0.6,
 }: {
   value: number;
   size?: number;
   stroke?: number;
   className?: string;
   children?: ReactNode;
+  gradient?: boolean;
+  glow?: boolean;
+  duration?: number;
 }) {
+  const gradientId = useId();
+  const reduce = useReducedMotion();
   const clamped = Math.min(100, Math.max(0, value));
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference * (1 - clamped / 100);
+  const strokeRef = gradient ? `url(#${gradientId})` : 'var(--c-chart-line)';
   return (
     <div className={cx('relative inline-flex shrink-0 items-center justify-center', className)} style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90 overflow-visible" aria-hidden="true">
+        {gradient ? (
+          <defs>
+            <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="var(--c-violet)" />
+              <stop offset="50%" stopColor="var(--c-blue)" />
+              <stop offset="100%" stopColor="var(--c-mint)" />
+            </linearGradient>
+          </defs>
+        ) : null}
         <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="var(--c-surface)" strokeOpacity={0.7} strokeWidth={stroke} />
         <motion.circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="var(--c-chart-line)"
+          stroke={strokeRef}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={circumference}
-          initial={{ strokeDashoffset: circumference }}
+          style={glow ? { filter: 'drop-shadow(0 0 5px color-mix(in srgb, var(--c-blue) 70%, transparent))' } : undefined}
+          initial={{ strokeDashoffset: reduce ? offset : circumference }}
           animate={{ strokeDashoffset: offset }}
-          transition={{ duration: 0.6, ease: EASE }}
+          transition={{ duration: reduce ? 0 : duration, ease: EASE }}
         />
       </svg>
       {children ? <span className="absolute inset-0 flex items-center justify-center">{children}</span> : null}
@@ -230,13 +267,18 @@ export function TaskCheck({
   label,
   busy,
   className,
+  color,
 }: {
   done: boolean;
   onToggle: () => void;
   label: string;
   busy?: boolean;
   className?: string;
+  /** Accent color of the subject; falls back to the theme good/mint color. */
+  color?: string;
 }) {
+  const reduce = useReducedMotion();
+  const accent = color ?? 'var(--c-good)';
   return (
     <motion.button
       type="button"
@@ -248,17 +290,19 @@ export function TaskCheck({
       transition={TRANSITION.fast}
       className={cx(
         'relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors duration-[var(--motion-fast)] disabled:opacity-50',
-        done ? 'text-good' : 'text-soft hover:text-good',
+        !done && 'text-soft hover:text-ink',
         className,
       )}
+      style={done ? { color: accent } : undefined}
     >
       <motion.span
-        className={cx('flex h-5 w-5 items-center justify-center rounded-full', done && 'bg-good/15')}
-        animate={done ? { scale: [1, 1.28, 0.94, 1] } : { scale: 1 }}
-        transition={done ? { duration: 0.45, ease: EASE, times: [0, 0.35, 0.7, 1] } : TRANSITION.fast}
+        className="flex h-5 w-5 items-center justify-center rounded-full"
+        style={done ? { backgroundColor: `color-mix(in srgb, ${accent} 22%, transparent)` } : undefined}
+        animate={done ? { scale: reduce ? 1 : [1, 1.34, 0.92, 1] } : { scale: 1 }}
+        transition={done ? { duration: 0.5, ease: SPRING_EASE, times: [0, 0.35, 0.7, 1] } : TRANSITION.fast}
       >
         <svg viewBox="0 0 20 20" className="h-4.5 w-4.5" aria-hidden="true">
-          <circle cx="10" cy="10" r="8.4" fill="none" stroke="currentColor" strokeWidth="1.6" opacity={done ? 0.55 : 1} />
+          <circle cx="10" cy="10" r="8.4" fill="none" stroke="currentColor" strokeWidth="1.6" opacity={done ? 0.6 : 1} />
           {done ? (
             <motion.path
               d="M6 10.2l2.7 2.7L14.2 7"
@@ -269,7 +313,7 @@ export function TaskCheck({
               strokeLinejoin="round"
               initial={{ pathLength: 0 }}
               animate={{ pathLength: 1 }}
-              transition={{ duration: 0.3, ease: EASE, delay: 0.05 }}
+              transition={{ duration: reduce ? 0 : 0.3, ease: EASE, delay: reduce ? 0 : 0.05 }}
             />
           ) : null}
         </svg>
@@ -332,15 +376,40 @@ export function LoadingSkeleton({ variant = 'default' }: { variant?: 'default' |
         <Skeleton className="h-8 w-44" />
         <Skeleton className="h-4 w-72 max-w-full" />
       </div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className={cx('rounded-card', variant === 'dashboard' ? 'h-28' : 'h-24')} />
-        ))}
-      </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <Skeleton className={cx('rounded-card lg:col-span-2', variant === 'dashboard' ? 'h-60' : 'h-64')} />
-        <Skeleton className={cx('rounded-card', variant === 'dashboard' ? 'h-60' : 'h-64')} />
-      </div>
+      {variant === 'dashboard' ? (
+        <>
+          <Skeleton className="h-56 rounded-card sm:h-48" />
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <Skeleton className="h-28 rounded-card" />
+            <Skeleton className="h-28 rounded-card" />
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-24 rounded-card" />
+            ))}
+          </div>
+          <div className="mt-3 grid gap-4 lg:grid-cols-3">
+            <Skeleton className="h-60 rounded-card lg:col-span-2" />
+            <Skeleton className="h-60 rounded-card" />
+          </div>
+          <div className="mt-3 grid gap-4 lg:grid-cols-3">
+            <Skeleton className="h-44 rounded-card" />
+            <Skeleton className="h-44 rounded-card lg:col-span-2" />
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-24 rounded-card" />
+            ))}
+          </div>
+          <div className="mt-4 grid gap-4 lg:grid-cols-3">
+            <Skeleton className="h-64 rounded-card lg:col-span-2" />
+            <Skeleton className="h-64 rounded-card" />
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -706,7 +775,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-[70] flex justify-center px-4 lg:bottom-4">
+      {createPortal(
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-[90] flex justify-center px-4 lg:bottom-4">
         <AnimatePresence>
           {current ? (
             <motion.div
@@ -749,7 +819,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             </motion.div>
           ) : null}
         </AnimatePresence>
-      </div>
+      </div>,
+      document.body,
+      )}
     </ToastContext.Provider>
   );
 }
