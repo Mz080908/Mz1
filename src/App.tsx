@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes, useNavigate } from 'react-router-dom';
 import AuthPage from './pages/AuthPage';
 import { AppLayout } from './components/AppLayout';
+import { DeskZoomProvider } from './components/StudyDesk';
 import { useAuth } from './context/AuthContext';
 import { supabaseConfigured } from './lib/supabase';
 import { useI18n } from './lib/i18n';
@@ -143,7 +144,8 @@ export default function App() {
   if (!supabaseConfigured) return <SetupScreen />;
   return (
     <Suspense fallback={<FullScreenLoader label={t('misc.loadingApp')} />}>
-      <Routes>
+      <DeskZoomProvider>
+        <Routes>
         <Route path="/auth" element={<AuthPage />} />
         <Route element={<RequireAuth />}>
           <Route element={<AppLayout />}>
@@ -163,7 +165,8 @@ export default function App() {
             <Route path="*" element={<NotFound />} />
           </Route>
         </Route>
-      </Routes>
+        </Routes>
+      </DeskZoomProvider>
     </Suspense>
   );
 }

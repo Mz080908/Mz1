@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useLocation } from 'react-router-dom';
 import { CircleStop, Pause, Play } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { fetchTaxonomy, flattenTopics, useLoad, type Taxonomy } from '../lib/data';
@@ -69,6 +70,8 @@ async function loadTimer(userId: string): Promise<TimerData> {
 }
 
 export default function TimerPage() {
+  const location = useLocation();
+  const routeState = location.state as { subjectId?: string; fromDesk?: boolean } | null;
   const { profile, settings } = useAuth();
   const { t, lang } = useI18n();
   const { toast } = useToast();
@@ -81,7 +84,7 @@ export default function TimerPage() {
   const { data, loading, error, reload } = useLoad(() => loadTimer(uid), [uid]);
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState<'start' | 'pause' | 'resume' | 'finish' | 'manual' | null>(null);
-  const [subjectId, setSubjectId] = useState('');
+  const [subjectId, setSubjectId] = useState(() => routeState?.subjectId ?? '');
   const [topicId, setTopicId] = useState('');
   const [taskId, setTaskId] = useState('');
   const [finishOpen, setFinishOpen] = useState(false);
@@ -256,7 +259,7 @@ export default function TimerPage() {
   };
 
   return (
-    <div>
+    <div className={routeState?.fromDesk ? 'desk-timer-in' : undefined}>
       <PageHeader title={t('timer.title')} subtitle={t('timer.subtitle')} />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">

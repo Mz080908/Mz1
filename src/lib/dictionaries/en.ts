@@ -550,6 +550,11 @@ export const en = {
   'err.invalid_subject': 'The selected subject is not valid.',
   'err.unknown': 'Operation failed. Please try again.',
 
+  'desk.title': 'Study desk',
+  'desk.clockLabel': 'Clock {time}',
+  'desk.start': 'Start {name}',
+  'desk.empty': 'Add your first subject',
+
   'misc.appName': 'MZ Planner',
   'misc.appTagline': 'Learning, planned.',
   'misc.setupTitle': 'Connect MZ Planner to Supabase',

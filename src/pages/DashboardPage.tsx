@@ -29,6 +29,7 @@ import {
 } from '../lib/stats';
 import { subjectAccentById } from '../lib/accents';
 import type { Exam, Goal, Review, StudySession, Subject, Task } from '../lib/types';
+import StudyDesk from '../components/StudyDesk';
 import {
   Badge,
   Button,
@@ -47,7 +48,7 @@ import {
 interface DashboardData {
   sessions: StudySession[];
   tasks: Task[];
-  subjects: Pick<Subject, 'id' | 'color'>[];
+  subjects: Pick<Subject, 'id' | 'color' | 'name'>[];
   goals: Goal[];
   dueReviews: Pick<Review, 'id' | 'due_at'>[];
   latestExam: Exam | null;
@@ -75,7 +76,13 @@ async function loadDashboard(userId: string): Promise<DashboardData> {
         .order('id', { ascending: false })
         .range(from, to),
     ),
-    supabase.from('subjects').select('id, color').eq('user_id', userId).is('deleted_at', null),
+    supabase
+      .from('subjects')
+      .select('id, color, name')
+      .eq('user_id', userId)
+      .is('deleted_at', null)
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true }),
     supabase
       .from('goals')
       .select('*')
@@ -102,7 +109,7 @@ async function loadDashboard(userId: string): Promise<DashboardData> {
   return {
     sessions,
     tasks,
-    subjects: (subjectsRes.data ?? []) as Pick<Subject, 'id' | 'color'>[],
+    subjects: (subjectsRes.data ?? []) as Pick<Subject, 'id' | 'color' | 'name'>[],
     goals: (goals.data ?? []) as Goal[],
     dueReviews,
     latestExam: (latestExams.data?.[0] as Exam | undefined) ?? null,
@@ -243,6 +250,8 @@ export default function DashboardPage() {
 
   return (
     <div>
+      <StudyDesk subjects={data.subjects} />
+
       <PageHeader
         title={t('dash.title')}
         subtitle={t('dash.greeting', { name: profile?.display_name || '' })}

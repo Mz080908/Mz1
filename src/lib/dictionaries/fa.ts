@@ -548,6 +548,11 @@ export const fa: Record<TKey, string> = {
   'err.invalid_subject': 'درس انتخاب‌شده معتبر نیست.',
   'err.unknown': 'عملیات انجام نشد. دوباره تلاش کنید.',
 
+  'desk.title': 'میز مطالعه',
+  'desk.clockLabel': 'ساعت {time}',
+  'desk.start': 'شروع {name}',
+  'desk.empty': 'اولین درس را اضافه کن',
+
   'misc.appName': 'MZ Planner',
   'misc.appTagline': 'یادگیری، برنامه‌ریزی‌شده.',
   'misc.setupTitle': 'اتصال MZ Planner به Supabase',
